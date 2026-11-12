@@ -3,16 +3,19 @@
 const PAYLOAD_SIZE = 5; // [iter, smooth_iter, z_re, z_im, distance/escape angle]
 const LUTSIZE = 1024;
 export class cImage {
+    parent;
     width;
     height;
     buffer;
+    // colors LookUp Table
     lut;
-    constructor(width, height) {
-        this.width = width;
-        this.height = height;
-        this.buffer = new ImageData(width, height);
+    constructor(parent) {
+        this.parent = parent;
+        this.width = parent.canvas.width;
+        this.height = parent.canvas.height;
+        this.buffer = new ImageData(this.width, this.height);
         // LUT de 1024 couleurs x 4 canaux (RGBA) = 4096 octets
-        this.lut = new Uint8Array(1024 * 4);
+        this.lut = new Uint8Array(LUTSIZE * 4);
         // Génération automatique d'une palette par défaut
         this.initDefaultPalette();
     }
@@ -24,7 +27,7 @@ export class cImage {
         for (let i = 0; i < LUTSIZE; i++) {
             const t = i / LUTSIZE;
             const idx = i * 4;
-            // Dégradésinusoidal classique (Bleu -> Cyan -> Or -> Rouge)
+            // Dégradé sinusoidal classique (Bleu -> Cyan -> Or -> Rouge)
             this.lut[idx] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t))); // R
             this.lut[idx + 1] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 2))); // G
             this.lut[idx + 2] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 4))); // B
@@ -41,6 +44,7 @@ export class cImage {
         else if (lookUpTable) {
             // Sécurité si la taille reçue diffère
             this.lut.set(lookUpTable);
+            this.parent.render();
         }
     }
     // Reads a point of image.buffer as ColorRGBA

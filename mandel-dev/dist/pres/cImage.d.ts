@@ -1,10 +1,11 @@
-import { ColorRGBA, PixelPoint, IImage, ITestableGrid } from "../fractTypes.js";
+import { ColorRGBA, PixelPoint, IImage, ITestableGrid, IParent } from "../fractTypes.js";
 export declare class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
+    parent: IParent;
     width: number;
     height: number;
     buffer: ImageData;
     private lut;
-    constructor(width: number, height: number);
+    constructor(parent: IParent);
     /**
      * Génère une palette arc-en-ciel / bleu-or fluide par défaut
      * Évite l'écran noir si aucun PaletteEditor n'est fourni.

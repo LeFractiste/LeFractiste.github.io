@@ -6,6 +6,7 @@
 - @todo 1: UX/cImage - definir l'interface commun à Iter float et Dist/pix (négative ou reuse des Iter petits ? Mais dist0=iter grands !)
 - @todo 2: code/calc: Gérer param.calcMode et implémenter cFractCalc.setMode ?
 - @todo 1: code/IParams: sécuriser fract_params via IParams = readOnly + onAction
+- @todo 1: code/types - couper les type par classes, fract, geometry, presentation, persist.
 - @todo 1: UX/html - ajout automatisé de boutons d'interface maxIter & setCalc (interface UX(btnX): html.addBtn(X, onclick): id=btnX, onClickX?)
 - @todo 3: Rust/IP - copyright, commenter les fonctions! Archi: params-->calcoptions-->Z0matrix-->ZNmatrix-->imageData
 - @todo 3: Rust/vitesse - recalcul des points noirs (iter augmente) - zoom\*2 récup! - taille image (zoom GPU) - quadTree
@@ -13,16 +14,20 @@
 - @todo 2: Rust/interface - exposer des types de données vers TypeScript.
 - @todo 2: calc/Speed - Algorithme de calcul local de Mandelbrot via Julia précalculée (validité de la zone ?)
 - @todo 2: pres/Grid - afficher grille + viser des coordonnées "entières" - pixSize = dia / min(W, H) pixSize0=3/600=1/200 zoom 2 ou 2.5
-- @todo 2: code/HTML : Mandel utilise html-helper pour faire url<-->params
+- @todo 2: IA/srv : activer le html-helper pour faire url<-->params
+- @todo 2: IA/coding : generateur de prompt système avec extracteur de code.
 - @todo 1: UX/AppAménager l'interface de création de Julia ou Mandelbrot. Eliminer type. Constructor(string) ?
 - @todo 2: Calc/MaxIter ? Le calculer pour la bonne résolution DEM. Critère: un point "noir" est à une distance/pixel > 2
 - @todo 2: UX/extRay: avancer jusqu'au dernier pixel, puis zoomer (x10) et avancer jusqu'au derier pixel.
-- @todo 3: UX/data: historique de zoom : push, pop position (&vecteur: dia/rotation)
+- @todo 3: UX/data: historique de zoom : push, pop position (&vecteur: dia/rotation).
+- @todo 1: UX/persist - partage des genData, memo des userContact, login plus tard.
 - @todo 2: code/string : grouper les utils.toString et les cFract.Console dans cFractConsole
 - @todo 2: calc/perfo: vitesse de chargement : init bmp pour mandel
 - @todo 1: UX/CSS: synchroniser palette et le CSS de site (harmonie) 50%: couleurs des palettes et boutons
 - @todo 1: UX/PaletteEditor: le respécifier avec nodes et le fAIre. Voir chez Lily.
-- @todo 3: Web/SEO : SEO site + copyright + pub Utube
+- @todo 3: Web/SEO : SEO site + copyright + pub Utube +site.map + robots.txt + enregistrer sur Google Search Console + meta name=description
+- étodo 3: Web/pub = loier les réseaux sociaux - FaceBook et LinkedIn de A.A. + FractalForums + uLiege
+- @todo 3: web/domain - achat sur Namecheap/OVHcloud?
 
 # DONE
 

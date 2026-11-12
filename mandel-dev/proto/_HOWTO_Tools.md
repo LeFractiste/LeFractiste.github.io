@@ -44,7 +44,7 @@
 
 # VScode
 
-- Settings de VS - CTRL+,
+- Settings de VS - CTRL+, - li y a un fichier dans c:/windows/users/me/app/roaming/code/user/settings.json
 - Scripts: npm run myScript (cfig file: tasks.json - Build divers à programmer: tsc, clasp, cargo wasm, docs,...)
 - Javascript - Suggest: auto imports : oui => oui (tentative résoudre bug: this-->globalThis)
 - JS/TS: Complete function calls : non => oui
@@ -57,9 +57,9 @@
 - Installer, mettre à jour
 - Différence entre npm et npx ?
 
-# Commandes GIT ==========
+# Commandes GIT
 
-## principales
+## Principales
 
 - git add . # Stagging = Empaquetage de tout le dossier (vérifier le CD directory !)
 - git commit -m "fix(): comment" # Commiter = sauvegarder le dossier empaqueté. Avec un commentaire: fix = correction

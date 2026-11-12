@@ -76,7 +76,7 @@ export class cFract {
             throw new Error(`Canvas #${canvasId} introuvable`);
         this.ctx = this.canvas.getContext("2d");
         // Crée cImage / pres
-        this.cImage = new cImage(this.canvas.width, this.canvas.height); //passer canvas et déléguer DrawOverlay ?
+        this.cImage = new cImage(this); //passer canvas et déléguer DrawOverlay ?
         // Crée params - pourquoi private?
         this._params = new cFractParams(type, this);
         // Crée calc - sans calcul
@@ -190,7 +190,7 @@ export class cFract {
           msg += ` | JuliaC: ${cUtils.complexToString(cFP.juliaC)}\n`;
         } */
         if (c)
-            msg += `${cUtils.complexToString(c)}`;
+            msg += ` ${cUtils.complexToString(c)}`;
         if (pix) {
             msg += ` | px=${Math.floor(pix.x)} py=${Math.floor(pix.y)}`;
         }

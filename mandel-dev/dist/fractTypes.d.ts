@@ -160,18 +160,6 @@ export interface AppState {
     lockedPoint?: ComplexPoint;
     deepAnchor?: ComplexPoint;
 }
-export type HandleType = "cDeep" | "zoonoramaA" | "zoonoramaB" | "paletteNode";
-/** Object for mouse interaction */
-export interface InteractiveHandle {
-    id: string;
-    type: HandleType;
-    posPix: PixelPoint;
-    posC?: ComplexPoint;
-    radiusPx: number;
-    color: string;
-    isDragged: boolean;
-    onDrag?: (newC: ComplexPoint) => void;
-}
 export type UserActionType = "NAVIGATE_PAN" | "NAVIGATE_ZOOM" | "SELECT_POINT" | "DRAG_HANDLE" | "SWITCH_MODE" | "TRIGGER_ANALYSIS";
 export interface UserCommand {
     type: UserActionType;
@@ -201,63 +189,6 @@ export interface IIHandlesRouter extends IPointerRouter {
     registerHandle: (handle: InteractiveHandle) => void;
     dispatch: (command: UserCommand) => void;
 }
-export interface IImage {
-    width: number;
-    height: number;
-    buffer: ImageData;
-    updatePalette(lookUpTable: Uint8Array): void;
-    reCalcGrid(wasmFloatBuffer: Float32Array, maxIter?: number): void;
-}
-export type DrawType = "continuous" | "points" | "groupedPoints";
-export interface IDrawOverlay {
-    drawReticle(pix: PixelPoint): void;
-    drawFixedPointsOverlay(fixedPoints: ComplexPoint[]): void;
-    drawComplexPath(points: ComplexPoint[], options: IDrawOptions): void;
-}
-/** Options de dessin optionnelles qui surchargent celles du parent */
-export interface IDrawOptions {
-    lineColor: string;
-    lineWidth: number;
-    showPoints: boolean;
-    fillStyle?: string;
-    pointSize?: number;
-    pointColor?: string;
-}
-export interface ColorRGBA {
-    r: number;
-    g: number;
-    b: number;
-    a: number;
-}
-export interface IPalOptions {
-    cyclesH: number;
-    cyclesS: number;
-    cyclesV: number;
-    phaseH: number;
-    offsetV: number;
-    size: number;
-}
-export interface PaletteControlPoint {
-    index: number;
-    color: ColorRGBA;
-    handleId?: string;
-}
-export interface IPalette {
-    indexColor0: number;
-    indexColorClose: number;
-    indexColorLines: number;
-    indexColorPoints: number;
-    pixelsClose: number;
-    readonly SIZE: number;
-    nodes: PaletteControlPoint[];
-    drawColor: PaletteControlPoint;
-    getColorAt(IterSmooth: number): ColorRGBA;
-}
-export interface IPaletteEditor {
-    container: HTMLElement;
-    options: IPalOptions;
-    lut: Uint8Array;
-}
 /** Contrat de perception pour l'Agent d' Exploration
  * @todo 2: définir des types pour les sorties ? */
 export interface IAgentVision {
@@ -274,5 +205,114 @@ export interface IAgentVision {
     };
     /** 3. Trouve le centre exact du minibrot / point fixe de Julia le plus proche via Newton 2D */
     findLocalAttractor(cInit: ComplexPoint, period: number): ComplexPoint;
+}
+export interface IImage {
+    width: number;
+    height: number;
+    buffer: ImageData;
+    updatePalette(lookUpTable: Uint8Array): void;
+    reCalcGrid(wasmFloatBuffer: Float32Array, maxIter?: number): void;
+    getAt(pix: PixelPoint): ColorRGBA;
+}
+export type DrawType = "continuous" | "points" | "groupedPoints";
+export interface IDrawOverlay {
+    drawReticle(pix: PixelPoint): void;
+    drawFixedPointsOverlay(fixedPoints: ComplexPoint[]): void;
+    drawComplexPath(points: ComplexPoint[], options: IDrawOptions): void;
+}
+/** Options de dessin optionnelles qui surchargent celles du parent */
+export interface IDrawOptions {
+    lineColor: string;
+    lineWidth: number;
+    showPoints: boolean;
+    fillStyle?: string;
+    pointSize?: number;
+    pointColor?: string;
+}
+export type HandleType = "cDeep" | "zoonoramaA" | "zoonoramaB" | "paletteNode";
+/** Object for mouse interaction */
+export interface InteractiveHandle {
+    id: string;
+    type: HandleType;
+    posPix: PixelPoint;
+    posC?: ComplexPoint;
+    radiusPx: number;
+    color: string;
+    isDragged: boolean;
+    onDrag?: (newC: ComplexPoint) => void;
+}
+export interface ColorRGBA {
+    r: number;
+    g: number;
+    b: number;
+    a: number;
+}
+/** @deprecated Options de palette continue */
+export interface IPalOptions {
+    cyclesH: number;
+    cyclesS: number;
+    cyclesV: number;
+    phaseH: number;
+    offsetV: number;
+    size: number;
+}
+export type PalCallback = (lut: Uint8Array) => void;
+export interface IPaletteEditor {
+    container: HTMLElement;
+    options?: IPalOptions;
+    lut: Uint8Array;
+    onChange: PalCallback | null;
+}
+export interface IPalette {
+    indexColor0: number;
+    indexColorClose: number;
+    indexColorLines: number;
+    indexColorPoints: number;
+    pixelsClose: number;
+    readonly SIZE: number;
+    nodes: PaletteControlPoint[];
+    drawColor: PaletteControlPoint;
+    getColorAt(IterSmooth: number): ColorRGBA;
+}
+export interface PaletteControlPoint {
+    index: number;
+    color: ColorRGBA;
+    handleId?: string;
+}
+/** Représente un nœud (stop) coloré dans l'éditeur de gradient */
+export interface ColorNode {
+    id: string;
+    position: number;
+    color: string;
+    smoothness?: number;
+}
+/** Configuration complète de la palette (Hybride Nœuds + Sinusoïdes style Inigo Quilez) */
+export interface PaletteConfig {
+    name: string;
+    nodes: ColorNode[];
+    interpolation: "sine" | "linear" | "spline";
+    frequency: number;
+    phase: number;
+    cycles: number;
+}
+/** Paramètres de cartographie pour fusionner smoothIter et DEM en un seul number [0..1] */
+export interface MappingScaleConfig {
+    maxIterations: number;
+    demWeight: number;
+    smoothWeight: number;
+    colorCycleSpeed: number;
+}
+/** Réglages globaux de post-traitement GPU (Contraste, Halo, Détails) */
+export interface PostProcessingConfig {
+    brightness: number;
+    contrast: number;
+    gamma: number;
+    glowRadius: number;
+}
+/** État visuel global injecté dans le rendu de la fractale */
+export interface FractalVisualState {
+    palette: PaletteConfig;
+    mapping: MappingScaleConfig;
+    postProcess: PostProcessingConfig;
 }
 //# sourceMappingURL=fractTypes.d.ts.map

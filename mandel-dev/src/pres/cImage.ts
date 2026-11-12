@@ -6,22 +6,25 @@
  * @todo: doit-on avoir 1024 couleurs, ou 256 couleurs (bitmap sur un octet)
  */
 
-import { ColorRGBA, PixelPoint, IImage, ITestableGrid } from "../fractTypes.js";
+import { ColorRGBA, PixelPoint, IImage, ITestableGrid, IParent } from "../fractTypes.js";
 
 const PAYLOAD_SIZE = 5; // [iter, smooth_iter, z_re, z_im, distance/escape angle]
 const LUTSIZE = 1024;
 export class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
+  parent: IParent;
   width: number;
   height: number;
   buffer: ImageData;
+  // colors LookUp Table
   private lut: Uint8Array;
 
-  constructor(width: number, height: number) {
-    this.width = width;
-    this.height = height;
-    this.buffer = new ImageData(width, height);
+  constructor(parent: IParent) {
+    this.parent = parent;
+    this.width = parent.canvas.width;
+    this.height = parent.canvas.height;
+    this.buffer = new ImageData(this.width, this.height);
     // LUT de 1024 couleurs x 4 canaux (RGBA) = 4096 octets
-    this.lut = new Uint8Array(1024 * 4);
+    this.lut = new Uint8Array(LUTSIZE * 4);
     // Génération automatique d'une palette par défaut
     this.initDefaultPalette();
   }
@@ -34,7 +37,7 @@ export class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
     for (let i = 0; i < LUTSIZE; i++) {
       const t = i / LUTSIZE;
       const idx = i * 4;
-      // Dégradésinusoidal classique (Bleu -> Cyan -> Or -> Rouge)
+      // Dégradé sinusoidal classique (Bleu -> Cyan -> Or -> Rouge)
       this.lut[idx] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t))); // R
       this.lut[idx + 1] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 2))); // G
       this.lut[idx + 2] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 4))); // B
@@ -51,6 +54,7 @@ export class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
     } else if (lookUpTable) {
       // Sécurité si la taille reçue diffère
       this.lut.set(lookUpTable);
+      this.parent.render();
     }
   }
 

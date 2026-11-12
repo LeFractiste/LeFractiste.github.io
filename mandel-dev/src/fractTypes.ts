@@ -225,24 +225,6 @@ export interface AppState {
   lockedPoint?: ComplexPoint;
   deepAnchor?: ComplexPoint; // Point 'S' d'intérêt pour la descente
 }
-// #endregion
-
-// #region Graph
-// Objets Graphiques Interactifs (Handles / Controls)
-export type HandleType = "cDeep" | "zoonoramaA" | "zoonoramaB" | "paletteNode";
-
-/** Object for mouse interaction */
-export interface InteractiveHandle {
-  id: string;
-  type: HandleType;
-  posPix: PixelPoint;
-  posC?: ComplexPoint; // Position dans le plan complexe
-  radiusPx: number; // Rayon d'interaction à l'écran
-  color: string;
-  isDragged: boolean;
-  onDrag?: (newC: ComplexPoint) => void;
-}
-// #endregion
 
 // #region Router
 // Router d'Événements & Commandes
@@ -284,6 +266,21 @@ export interface IIHandlesRouter extends IPointerRouter {
   registerHandle: (handle: InteractiveHandle) => void;
   dispatch: (command: UserCommand) => void;
 }
+
+/** Contrat de perception pour l'Agent d' Exploration
+ * @todo 2: définir des types pour les sorties ? */
+export interface IAgentVision {
+  /** 1. Mesure le potentiel/gradient local pour détecter le centre du filament */
+  getPotentialGradient(c: ComplexPoint): { gradRe: number; gradIm: number; dist: number };
+  /** 2. Détecte la période locale du motif en S (cycle limite) */
+  detectLocalPeriod(
+    c: ComplexPoint,
+    maxIter: number
+  ): { period: number; stability: number };
+  /** 3. Trouve le centre exact du minibrot / point fixe de Julia le plus proche via Newton 2D */
+  findLocalAttractor(cInit: ComplexPoint, period: number): ComplexPoint;
+}
+
 // #region Presentation
 
 export interface IImage {
@@ -292,6 +289,7 @@ export interface IImage {
   buffer: ImageData;
   updatePalette(lookUpTable: Uint8Array): void;
   reCalcGrid(wasmFloatBuffer: Float32Array, maxIter?: number): void;
+  getAt(pix: PixelPoint): ColorRGBA;
 }
 
 export type DrawType = "continuous" | "points" | "groupedPoints";
@@ -314,8 +312,26 @@ export interface IDrawOptions {
   pointColor?: string;
 }
 
+// #region Graph
+// Objets Graphiques Interactifs (Handles / Controls)
+export type HandleType = "cDeep" | "zoonoramaA" | "zoonoramaB" | "paletteNode";
+
+/** Object for mouse interaction */
+export interface InteractiveHandle {
+  id: string;
+  type: HandleType;
+  posPix: PixelPoint;
+  posC?: ComplexPoint; // Position dans le plan complexe
+  radiusPx: number; // Rayon d'interaction à l'écran
+  color: string;
+  isDragged: boolean;
+  onDrag?: (newC: ComplexPoint) => void;
+}
+
+//#region Palette V1
+
 // Gestion Simplifiée de la Palette
-// ColorRGBA, PaletteControlPoint, IPalette
+// ColorRGBA, PaletteControlPoint, IPalette - string "#rrggbb": plus facile!
 export interface ColorRGBA {
   r: number;
   g: number;
@@ -323,7 +339,7 @@ export interface ColorRGBA {
   a: number;
 }
 
-// Options de palette continue
+/** @deprecated Options de palette continue */
 export interface IPalOptions {
   cyclesH: number;
   cyclesS: number;
@@ -333,13 +349,19 @@ export interface IPalOptions {
   size: number;
 }
 
-export interface PaletteControlPoint {
-  index: number; // rename ColorIndex - Position dans la rampe [0..1] ?
-  color: ColorRGBA;
-  handleId?: string; // Lié à un handle graphique si en mode édition
+export type PalCallback = (lut: Uint8Array) => void;
+
+/* Palette editor */
+export interface IPaletteEditor {
+  container: HTMLElement; //rename: id
+  options?: IPalOptions; //incompatible V3 + persist
+  lut: Uint8Array; //rename lookUpTable --> palette ?
+  onChange: PalCallback | null;
 }
 
-// Options de palette fractale
+// Anciens objets prévus pour le contrôle
+
+// Options de palette fractale V2
 export interface IPalette {
   // lut
   indexColor0: number;
@@ -350,28 +372,54 @@ export interface IPalette {
   readonly SIZE: number;
   nodes: PaletteControlPoint[];
   drawColor: PaletteControlPoint; //overlayColor
-
   getColorAt(IterSmooth: number): ColorRGBA; //number -> type IterCalc
 }
 
-/* Palette editor */
-export interface IPaletteEditor {
-  container: HTMLElement; //rename: id
-  options: IPalOptions; //rename options
-  lut: Uint8Array; //rename lookUpTable --> palette ?
+export interface PaletteControlPoint {
+  index: number; // rename ColorIndex - Position dans la rampe [0..1] ?
+  color: ColorRGBA;
+  handleId?: string; // Lié à un handle graphique si en mode édition
 }
-// #endregion
 
-/** Contrat de perception pour l'Agent d' Exploration
- * @todo 2: définir des types pour les sorties ? */
-export interface IAgentVision {
-  /** 1. Mesure le potentiel/gradient local pour détecter le centre du filament */
-  getPotentialGradient(c: ComplexPoint): { gradRe: number; gradIm: number; dist: number };
-  /** 2. Détecte la période locale du motif en S (cycle limite) */
-  detectLocalPeriod(
-    c: ComplexPoint,
-    maxIter: number
-  ): { period: number; stability: number };
-  /** 3. Trouve le centre exact du minibrot / point fixe de Julia le plus proche via Newton 2D */
-  findLocalAttractor(cInit: ComplexPoint, period: number): ComplexPoint;
+//#region paletteEditor V3
+
+/** Représente un nœud (stop) coloré dans l'éditeur de gradient */
+export interface ColorNode {
+  id: string;
+  position: number; // Position normalisée sur l'échelle globale [0.0 - 1.0]
+  color: string; // Couleur au format hexadécimal (ex: "#ffaa00")
+  smoothness?: number; // Contrôle de la transition locale
+}
+
+/** Configuration complète de la palette (Hybride Nœuds + Sinusoïdes style Inigo Quilez) */
+export interface PaletteConfig {
+  name: string; // Nom de la palette (ex: "gold", "steel", "fire", "autumn", "blues")
+  nodes: ColorNode[]; // Liste des nœuds éditables
+  interpolation: "sine" | "linear" | "spline"; // 'sine' par défaut (génère de superbes plateaux)
+  frequency: number; // Fréquence globale des ondes de couleur
+  phase: number; // Décalage de phase global
+  cycles: number; // Nombre de répétitions de la palette sur l'échelle d'itérations
+}
+
+/** Paramètres de cartographie pour fusionner smoothIter et DEM en un seul number [0..1] */
+export interface MappingScaleConfig {
+  maxIterations: number;
+  demWeight: number; // Poids de l'estimation de distance pour l'intérieur/relief
+  smoothWeight: number; // Poids du smoothIter pour l'extérieur
+  colorCycleSpeed: number; // Vitesse de répétition / défilement de la palette
+}
+
+/** Réglages globaux de post-traitement GPU (Contraste, Halo, Détails) */
+export interface PostProcessingConfig {
+  brightness: number; // Luminosité globale
+  contrast: number; // Contraste dynamique (étirement d'histogramme)
+  gamma: number; // Correction gamma
+  glowRadius: number; // Niveau de flou / halo lumineux (Bloom) pour les dentelles
+}
+
+/** État visuel global injecté dans le rendu de la fractale */
+export interface FractalVisualState {
+  palette: PaletteConfig;
+  mapping: MappingScaleConfig;
+  postProcess: PostProcessingConfig;
 }

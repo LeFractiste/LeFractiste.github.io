@@ -1,26 +1,33 @@
-// myCodingRules.md - V0.6 - Copyright LeFractste 2026 // Specification for code generation with LLM's.
+// myCodingRules.md - V0.7 - Copyright LeFractste 2026 // Specification for code generation with LLM's.
 
 // @todo 2: peut-on avoir la config de vscode pour le code
 
 # GENERAL RULES
 
-Coding: ts, js, wasm.rs, gs (and vba.xlam on another project) Languages: English (even if the start was in French --> move to English) Names: lowercase files, camelCase variables, PascalCase classes, UPPERCASE constants Layout: use eslint, prettier, and other linters to enforce rules
+**Coding**: ts, js, wasm.rs, gs (and vba.xlam on another project).
+
+**Names**: lowercase files, camelCase variables, PascalCase classes, UPPERCASE constants.
+
+**Languages** : english for Names, //comments and user interface (console or HTML). The interface data (displayed HTML) will be translatable (interface to define). Use French for @spec, @todo or //explication de code special.
+
+**Layout**: use eslint, prettier, and other linters to enforce rules.
+
+**Procédure de développement**. Concept, chat-spec, archi, proto, test, feedback, addOptions, refactor, release.
 
 ## Rules for files
 
-Layout: vertical condensing ! No empty line in a block. 15-20 lines per code-block if possible Files: 50 to 150 lines of code - refactoring, specializing... when more Doc: ajouter en début de fichier la liste des fonctions/classes définies Interface: import the fractType.ts interface file - as a way to ensure compatibility with legacy code Region: utiliser // #region SUJET (un/deux mots) pour structurer le code en morceaux (exmaples: INTERFACE, EVENTS, COMPUTE, PARAMS, RENDERING, ...) Todo: use // @TODO p: description, p=0,1,2 for priority of tasks
+**Layout**: vertical condensing ! No empty line in a block. 15-20 lines per code-block if possible Files: 50 to 150 lines of code - refactoring, specializing... when more.
 
-//Infos//
+**Doc**: ajouter en début de fichier la liste des fonctions/classes définies Interface: import the fractType.ts interface file - as a way to ensure compatibility with legacy code.
 
-- Mandel V4 --> V5: refactoring difficile et ambitieux ! (3-4 fichiers.js --> 10 sous-classes.ts)
-- Code Mandel-dev (V4.9.36): Je corrige les 100+ éléments à la main... (tentative: compile à 95-100%, mais bug_import "dur"). Non pushé encore. // Questions //
+**Region**: utiliser // #region SUJET (un/deux mots) pour structurer le code en morceaux
+
+**Todo**: use /\*_ @TODO p: description, p=0,1,2 for priority of tasks _/
 
 ## Rules for coding blocks
 
-Classes {
-
-- Always a single line //description
-- Constructor first }
+/\*\* Always a single line descrition  
+ Classes {
 
 ## Rules for functions or coding blocks
 

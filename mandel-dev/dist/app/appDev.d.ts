@@ -1,3 +1,7 @@
+/** App.js - 4.8 dev - copyright LeFractiste 2026
+ * Application class
+ * V4.8: implementation of a nice palette editor
+ * V4.7: refactoring all package code into ts */
 export {};
 /** @todo 1: // Prochaine procédure d'initialisation */
 /**

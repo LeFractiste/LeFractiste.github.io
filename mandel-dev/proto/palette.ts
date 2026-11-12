@@ -6,7 +6,7 @@ import {
   PaletteControlPoint,
   IPalOptions,
   IPalette
-} from "../fractTypes.js";
+} from "../src/fractTypes.js";
 
 export class ContPalette implements IPalOptions {
   cyclesH: number = 1.0;
@@ -109,7 +109,7 @@ export class PaletteEditor implements IPaletteEditor {
   }
 
   // VRAIE MÉTHODE : Échantillonne la LUT à partir d'une valeur t dans [0, 1[
-  getColorFromNormalized(t) {
+  getColorFromNormalized(t: number) {
     // Clamping entre 0.0 et 0.9999
     const clampedT = Math.max(0, Math.min(0.9999, t));
     const idx = Math.floor(clampedT * this.options.size) * 4;
@@ -121,7 +121,7 @@ export class PaletteEditor implements IPaletteEditor {
   }
 
   // VRAIE MÉTHODE : Interroge la LUT selon le nombre d'itérations
-  getColor(iter, maxIter = 500) {
+  getColor(iter: number, maxIter = 500) {
     // Intérieur du bulbe M : NOIR
     if (iter >= maxIter) {
       return { r: 0, g: 0, b: 0 };
@@ -133,7 +133,7 @@ export class PaletteEditor implements IPaletteEditor {
 }
 
 // Fonction utilitaire de conversion HSV -> RGB
-function hsvToRgb(h, s, v) {
+function hsvToRgb(h: number, s: number, v: number) {
   let c = v * s;
   let x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   let m = v - c;

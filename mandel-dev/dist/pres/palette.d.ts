@@ -26,7 +26,7 @@ export declare class PaletteEditor implements IPaletteEditor {
         g: number;
         b: number;
     };
-    getColor(iter: any, maxIter?: number): {
+    getColor(iter: number, maxIter?: number): {
         r: number;
         g: number;
         b: number;

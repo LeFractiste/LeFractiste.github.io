@@ -156,3 +156,23 @@ export function updateURLfromParams(params: IParams): void {
   const data = `re=${params.center.re},im=${params.center.im},dia=${params.dia}`;
   // update url
 }
+
+/** HTML snippets
+ * // UI setters
+    palette.HTML = `
+      <div style="background: #222; padding: 10px; border-radius: 6px; font-family: sans-serif; font-size: 12px; color: #fff;">
+          <canvas id="palettePreview" width="256" height="5" style="width: 100%; border: 1px solid #555; border-radius: 3px;"></canvas>
+          <div style="display: flex; gap: 10px; margin-top: 8px;">
+              <label>Cycles H: <input type="range" id="palCyclesH" min="0" max="10" step="0.1" value="1"></label>
+              <label>Phase: <input type="range" id="palPhaseH" min="0" max="6.28" step="0.1" value="0"></label>
+          </div>
+      </div>
+        `;
+   // Readers
+    get.canvas = (document.getElementById("palettePreview") as HTMLCanvasElement) || null;
+    get.Ctx = this.previewCanvas?.getContext("2d");
+    HTMLInput.bind = document.getElementById(inputId: HTLMInputElement)?.addEventListener("input", e => {
+      const targetEl = e.target as HTMLInputElement;
+      this.option = parseFloat(targetEl.value);
+    });
+ */

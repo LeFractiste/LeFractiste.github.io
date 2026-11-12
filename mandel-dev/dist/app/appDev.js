@@ -1,12 +1,17 @@
-// App.js - 4.7 dev - copyright LeFractiste 2026
-/** @todo: passer aussi en ts ! */
-// @ts-check
-import { PaletteEditor } from "../pres/palette.js";
+/** App.js - 4.8 dev - copyright LeFractiste 2026
+ * Application class
+ * V4.8: implementation of a nice palette editor
+ * V4.7: refactoring all package code into ts */
+/** @todo test analysis - requires a text UI or pop-up or short string output */
+import { PaletteEditorV3 } from "../pres/paletteEditorV3.js";
+// import { analysis_test } from "../analysis/analysis.js"; /** untested */
 import { bindClickEvent } from "./inputRouter.js";
 import { cFract } from "./cFract.js"; // main Object
 import { cTest } from "../analysis/cTest.js";
 // #region CLASS & initApp
 // --- ÉTATS GLOBAUX ---
+var T;
+let app;
 class AppDev {
     mandel;
     julia;
@@ -16,14 +21,7 @@ class AppDev {
         this.mandel = new cFract("mandelCanvas", "MANDELBROT", "mandelStatus", "btnResetMandel");
         this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
         // Initialiser l'éditeur de Palette V2/V3 et son callback
-        this.palette = new PaletteEditor("paletteContainer", lut => {
-            this.mandel.cImage.updatePalette(lut);
-            this.mandel.render();
-            if (this.julia) {
-                this.julia.cImage.updatePalette(lut);
-                this.julia.render();
-            }
-        });
+        this.palette = new PaletteEditorV3("paletteContainer");
         // testEventListener(); // @todo 2: vider!
         // Done
         T.userInfo("Loaded");
@@ -32,7 +30,6 @@ class AppDev {
 // --- INITIALISATION DU MOTEUR & DE L'APPLICATION ---
 /** Démarrage de mandel
  *  @todo 2: refactorer app+mandel pour que mandel s'injecte ses boutons status et zoomReset, ainsi que Julia ad-hoc */
-let app;
 async function initApp() {
     // Ecriture de la version
     T.log(T.version(true));
@@ -43,6 +40,18 @@ async function initApp() {
         await app.julia.initParent(app.palette?.lut);
         app.mandel.lockedJulia = app.julia;
     }
+    // Start palette callback
+    if (app.palette) {
+        app.palette.init(lut => {
+            if (!app)
+                return;
+            app.mandel.cImage.updatePalette(lut);
+            if (app.julia) {
+                app.julia.cImage.updatePalette(lut);
+            }
+            T.userInfo("[Edit] Palette update");
+        });
+    }
     T.userInfo("Ready for zoom !");
     // bouton Test
     bindClickEvent("btnTest", () => {
@@ -51,11 +60,11 @@ async function initApp() {
     window.debugApp = app.mandel;
 }
 // #region MAIN
-// debug
+// ---main---
 const statusEl = document.getElementById("appStatus");
 if (statusEl)
     // Global debug class
-    var T = new cTest(statusEl);
+    T = new cTest(statusEl);
 // Démarrage de l'application dès le chargement du DOM
 window.addEventListener("DOMContentLoaded", initApp);
 // #region Display
