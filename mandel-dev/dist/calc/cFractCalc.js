@@ -162,7 +162,7 @@ export class cFractCalc {
                 // use fresh buffer : may change (both cFract likely to share the code)
                 const ptr = this.wasmEngine.buffer_ptr();
                 this._calcBuffer = new Float32Array(this.wasmMemory.buffer, ptr, this.options.payloadLen);
-                this.parent.cImage.reCalcGrid(this._calcBuffer, op.iterMax);
+                this.parent.onUpdate("CALC");
             }
             else {
                 this.calcFull_Direct_FallBack();

@@ -105,9 +105,11 @@ export class cFract {
             // SURVOL (HOVER) : Met à jour le statut avec les coordonnées complexes sous la souris
             onHover: (px) => {
                 this.cDeep = this._params.pix2c(px);
-                // Logique spécifique Main
-                if (this.lockedJulia)
-                    this.orbit = this.calc.calcOrbit(this.cDeep); // debugger d'abord !
+                // Logique spécifique
+                this.orbit = this.calc.calcOrbit(this.cDeep); // debugger d'abord !
+                if (this.lockedJulia) {
+                    this.lockedJulia.orbit = this.orbit; /** @todo 0: retest this ! */
+                }
                 const testIter = this.calc.getAt(px);
                 const testRgba = this.cImage.getAt(px);
                 this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
@@ -145,7 +147,34 @@ export class cFract {
         };
         return callbacks;
     }
-    // #region Render
+    // #region RENDER-SM
+    // Update State Machine: multiple entries sequence (no break)
+    onUpdate(origin) {
+        const cFP = this._params;
+        switch (origin) {
+            case "PARAMS":
+                this.calc.reCalcGrid(); // slow full calc !
+            case "CALC":
+            case "PALETTE":
+                // build image
+                this.cImage.reCalcGrid(this.calc.calcBuffer, cFP.iterMax);
+            case "DRAW":
+                // Canvas update, even for Draw only
+                this.ctx.putImageData(this.cImage.buffer, 0, 0);
+                // Display last cDeep and orbit
+                this.draw.drawComplexPath(this.orbit);
+                // Display targets
+                if (!cFP.isJulia) {
+                    if (this.lockedJulia) {
+                        this.draw.drawReticle(cFP.c2pix(this.lockedJulia.params.juliaC));
+                    }
+                }
+                else {
+                    //this.draw.drawFixedPointsOverlay(this); /** @todo mal initialisé */
+                    this.draw.drawReticle(cFP.c2pix(cFP.juliaC));
+                }
+        } // switch
+    }
     /** Handles the display, as necessary
      */
     render() {
@@ -196,7 +225,8 @@ export class cFract {
         }
         // msg += ` | dia=${cFP.dia.toExponential(1)}`;
         // msg += ` | calc: ${cF.calc.calcCount}`;
-        msg += " | " + msg2;
+        if (msg)
+            msg += " | " + msg2;
         // Display to cFract status:
         this.T.userInfo(msg);
         // Display to App status:

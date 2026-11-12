@@ -58,7 +58,7 @@ export class cFractParams {
     setDirty(value) {
         this.dirty = value;
         if (value)
-            this.parent.render();
+            this.parent.onUpdate("PARAMS");
     }
     get isJulia() {
         return this.type === "JULIA";
@@ -122,7 +122,7 @@ export class cFractParams {
         this.setDirty(true);
     }
     onClick(pix) {
-        this.parent.render(); // to display the locked reticle
+        this.parent.onUpdate("PARAMS"); // to display the locked reticle
     }
     // Simple zoom from center
     onZoom_centered(zoomFactor) {

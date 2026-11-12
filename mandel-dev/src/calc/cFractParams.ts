@@ -67,7 +67,7 @@ export class cFractParams implements IParams {
   // Sets dirty and launches new rendering
   setDirty(value: boolean) {
     this.dirty = value;
-    if (value) this.parent.render();
+    if (value) this.parent.onUpdate("PARAMS");
   }
 
   get isJulia(): boolean {
@@ -134,7 +134,7 @@ export class cFractParams implements IParams {
     this.setDirty(true);
   }
   onClick(pix: PixelPoint) {
-    this.parent.render(); // to display the locked reticle
+    this.parent.onUpdate("PARAMS"); // to display the locked reticle
   }
 
   // Simple zoom from center

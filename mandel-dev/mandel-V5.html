@@ -12,25 +12,30 @@
     <div class="workspace">
       <span id="appStatus" style="font-size: 12px; color: #10331d">Page ok</span>
       <!-- Mandel: main Mandelbrot plane -->
-      <div class="canvas-card">
+      <div class="cfract-card">
         <h3>
           <span>Plan de Mandelbrot</span>
-          <button id="btnResetMandel" style="font-size: 11px">Reset</button>
+          <button id="btnResetMandel" class="cfract-reset" style="font-size: 11px">
+            Reset
+          </button>
         </h3>
-        <canvas id="mandelCanvas" width="400" height="300"></canvas>
-        <div id="mandelStatus" class="info-bar">c = 0.000000 + 0.000000i</div>
+        <canvas id="mandelCanvas" class="cfract-canvas" width="400" height="300"></canvas>
+        <div id="mandelStatus" class="cfract-status">c = 0.000000 + 0.000000i</div>
       </div>
 
       <!-- Julia: associated Julia set -->
+      <!-- to automate !
       <div class="canvas-card">
         <h3>
           <span>Ensemble de Julia</span>
-          <button id="btnResetJulia" style="font-size: 10px">Reset</button>
+          <button id="btnResetJulia" class="cfract-reset" style="font-size: 10px">
+            Reset
+          </button>
         </h3>
         <canvas id="juliaCanvas" width="400" height="300"></canvas>
-        <div id="juliaStatus" class="info-bar">Target c = -0.700000 + 0.270150i</div>
+        <div id="juliaStatus" class="cfract-status">Target c = -0.700000 + 0.270150i</div>
       </div>
-    </div>
+    </div><-->
 
     <!-- Control panel & Palette editor -->
     <!-- TODO 1: add UX : selectCalcMode = [DEM, DIRECT] & maxIter-->

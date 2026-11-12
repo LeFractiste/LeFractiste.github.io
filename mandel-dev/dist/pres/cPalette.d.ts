@@ -1,0 +1,1 @@
+//# sourceMappingURL=cPalette.d.ts.map

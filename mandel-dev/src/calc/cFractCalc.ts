@@ -196,7 +196,7 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
           ptr,
           this.options.payloadLen
         );
-        this.parent.cImage.reCalcGrid(this._calcBuffer, op.iterMax);
+        this.parent.onUpdate("CALC");
       } else {
         this.calcFull_Direct_FallBack();
       }

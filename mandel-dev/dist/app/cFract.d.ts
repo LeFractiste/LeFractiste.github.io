@@ -35,7 +35,7 @@ import { cImage } from "../pres/cImage.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
 import { cFractDraw } from "../pres/fractDraw.js";
 import { cTest } from "../analysis/cTest.js";
-import { ComplexPoint, PixelPoint, IParent, IParams, IPointerRouter, PointerEventCallbacks } from "../fractTypes.js";
+import { ComplexPoint, PixelPoint, IParent, IParams, IPointerRouter, PointerEventCallbacks, UpdateOrigin } from "../fractTypes.js";
 export declare class cFract implements IParent {
     canvas: HTMLCanvasElement;
     ctx: CanvasRenderingContext2D;
@@ -54,6 +54,7 @@ export declare class cFract implements IParent {
     constructor(canvasId: string, type: string | undefined, statusId: string, resetId: string);
     initParent(paletteLut?: Uint8Array): Promise<void>;
     genCbEvents(): PointerEventCallbacks;
+    onUpdate(origin: UpdateOrigin): void;
     /** Handles the display, as necessary
      */
     render(): void;

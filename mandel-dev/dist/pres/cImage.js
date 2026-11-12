@@ -1,5 +1,13 @@
-// cImage.ts - Copyright LeFractiste 2026
-// Gestionnaire de buffer d'image et de LUT (LookUp Table) autonome
+/** cImage.ts - V1.1 - Copyright LeFractiste 2026
+ * V1.0: Gestionnaire de buffer d'image et de LUT (LookUp Table) autonome
+ * @todo V2.0: passer à classe Presentation, qui intègre:
+ * cImage: Gestionnaire d'image, agnostique du contenu - reçoit ses buffers de Wasm et palette.
+ * fractDraw(IDrawoptions, IParams): objet pour tracer les mires, orbites, etc (@todo: transparent, superposé au canvas).
+ * palette(IPalOptions): lut de 1024 valeurs. @todo: passer à une série de colorNodes V3.
+ * paletteEditor: plugIn class, pour l'édition de palette.
+ * @todo: Nous avions getPixelColor pour calculer un point - utile ?
+ * @todo: doit-on avoir 1024 couleurs, ou 256 couleurs (bitmap sur un octet)
+ */
 const PAYLOAD_SIZE = 5; // [iter, smooth_iter, z_re, z_im, distance/escape angle]
 const LUTSIZE = 1024;
 export class cImage {
@@ -14,7 +22,7 @@ export class cImage {
         this.width = parent.canvas.width;
         this.height = parent.canvas.height;
         this.buffer = new ImageData(this.width, this.height);
-        // LUT de 1024 couleurs x 4 canaux (RGBA) = 4096 octets
+        // LUT de LUTSIZE couleurs x 4 canaux (RGBA) = beaucoup d'octets
         this.lut = new Uint8Array(LUTSIZE * 4);
         // Génération automatique d'une palette par défaut
         this.initDefaultPalette();
@@ -22,6 +30,7 @@ export class cImage {
     /**
      * Génère une palette arc-en-ciel / bleu-or fluide par défaut
      * Évite l'écran noir si aucun PaletteEditor n'est fourni.
+     * @todo 0: récupérer cette palette "Basic" en mode V3=ColorNodes
      */
     initDefaultPalette() {
         for (let i = 0; i < LUTSIZE; i++) {
@@ -38,13 +47,15 @@ export class cImage {
      * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)
      */
     updatePalette(lookUpTable) {
-        if (lookUpTable && lookUpTable.length === LUTSIZE * 4) {
+        if (!lookUpTable)
+            return;
+        if (lookUpTable.length === LUTSIZE * 4) {
             this.lut = lookUpTable;
         }
-        else if (lookUpTable) {
+        else {
             // Sécurité si la taille reçue diffère
-            this.lut.set(lookUpTable);
-            this.parent.render();
+            this.lut.set(lookUpTable); /** @todo 0: que fait Int8Array.set ? 256-->1024 : la doc dit injecte 1/4. Le code semble injecter 4 fois. */
+            this.parent.onUpdate("PALETTE");
         }
     }
     // Reads a point of image.buffer as ColorRGBA
@@ -64,14 +75,14 @@ export class cImage {
     }
     /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
      */
-    reCalcGrid(wasmFloatBuffer, maxIter = 500) {
+    reCalcGrid(wasmFloatBuffer, iterMax = this.parent.params.iterMax) {
         const pixels = this.buffer.data;
         const lutSize = this.lut.length / 4;
         for (let i = 0; i < this.width * this.height; i++) {
             const payloadIdx = i * PAYLOAD_SIZE;
             const iter = wasmFloatBuffer[payloadIdx];
             const index = i * 4;
-            if (iter >= maxIter) {
+            if (iter >= iterMax) {
                 // Intérieur de l'ensemble : NOIR OPAQUE
                 pixels[index] = 0;
                 pixels[index + 1] = 0;
@@ -86,9 +97,9 @@ export class cImage {
                 pixels[index + 2] = this.lut[lutIdx + 2];
                 pixels[index + 3] = 255;
             }
-        }
+        } // no onUpdate !
     }
-    /** Rendu de la matrice de distances DEM */
+    /** Rendu de la matrice de distances DEM @deprecated  */
     distToImage(demMatrix, ctx) {
         const H = demMatrix.length;
         const W = demMatrix[0].length;

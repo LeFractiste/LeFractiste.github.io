@@ -87,7 +87,13 @@ export interface IParent {
         pointColor?: string;
     };
     initParent(paletteLut?: Uint8Array, reset?: HTMLElement): void;
-    render(): void;
+    onUpdate(origin: UpdateOrigin): void;
+    /** use onUpdate @deprecated */ render?(): void;
+}
+/** Interface contract for persistence across application components */
+export interface IPersistable {
+    serialize(): string;
+    deserialize(json: string): void;
 }
 export interface ITestableClass<HTMLElement> {
     statusEl: HTMLElement;
@@ -104,14 +110,6 @@ export interface ICalcOptions {
     mode: CalcMode;
     resX: number;
     resY: number;
-}
-export interface CalcAppState {
-    currentMode: AppMode;
-    isDirty: boolean;
-    overlayDirty: boolean;
-    selectedPoint?: ComplexPoint;
-    lockedPoint?: ComplexPoint;
-    deepAnchor?: ComplexPoint;
 }
 export interface ICalc {
     autoCalc: boolean;
@@ -152,6 +150,7 @@ export interface PointAnalysisResult {
     angleAntenna?: number;
 }
 export type AppMode = "PAN_ZOOM" | "ZOONORAMA_EXPLORE" | "EXTERNAL_RAY" | "PALETTE_EDIT";
+export type UpdateOrigin = "PARAMS" | "CALC" | "PALETTE" | "DRAW";
 export interface AppState {
     currentMode: AppMode;
     isDirty: boolean;

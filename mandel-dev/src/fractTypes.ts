@@ -120,10 +120,19 @@ export interface IParent {
     pointColor?: string;
   };
   initParent(paletteLut?: Uint8Array, reset?: HTMLElement): void;
-  render(): void;
+  onUpdate(origin: UpdateOrigin): void;
+  /** use onUpdate @deprecated */ render?(): void;
   //updateStatusBar(c: ComplexPoint, px: number, py: number): void;  // moved to T: cTest
   //classConsole(msg: string): void;
   // orbit
+}
+
+// #region DATA
+
+/** Interface contract for persistence across application components */
+export interface IPersistable {
+  serialize(): string; // Exports state as JSON string
+  deserialize(json: string): void; // Restores state from JSON string
 }
 
 // #region test
@@ -148,16 +157,6 @@ export interface ICalcOptions {
   mode: CalcMode;
   resX: number; // different for Rust in case of fast zoom and QuadTree
   resY: number;
-}
-
-// For calc state machine
-export interface CalcAppState {
-  currentMode: AppMode;
-  isDirty: boolean; // Nécessite un re-calcul du canvas principal
-  overlayDirty: boolean; // Nécessite un re-calcul de l'overlay vectoriel
-  selectedPoint?: ComplexPoint;
-  lockedPoint?: ComplexPoint;
-  deepAnchor?: ComplexPoint; // Point 'S' d'intérêt pour la descente
 }
 
 // ICalc: interface de calcul - cFract à un accès plus grand
@@ -213,6 +212,9 @@ export interface PointAnalysisResult {
 // #region StateMachine
 // App: mode à revoir ?
 export type AppMode = "PAN_ZOOM" | "ZOONORAMA_EXPLORE" | "EXTERNAL_RAY" | "PALETTE_EDIT";
+
+// Update state machine : origins
+export type UpdateOrigin = "PARAMS" | "CALC" | "PALETTE" | "DRAW";
 
 //export type ErrorLevel = "OK" | "WARNING" | "ERROR";
 //export type LogLevel = "ALL" | "NOTRACE" | "NOLOG" | "NOWARN";
@@ -353,7 +355,7 @@ export type PalCallback = (lut: Uint8Array) => void;
 
 /* Palette editor */
 export interface IPaletteEditor {
-  container: HTMLElement; //rename: id
+  container: HTMLElement;
   options?: IPalOptions; //incompatible V3 + persist
   lut: Uint8Array; //rename lookUpTable --> palette ?
   onChange: PalCallback | null;

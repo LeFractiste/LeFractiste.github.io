@@ -20,7 +20,7 @@ var T: cTest;
 let app: AppDev | undefined;
 class AppDev {
   mandel: cFract;
-  julia: cFract | undefined;
+  julia: cFract | null = null;
   palette: PaletteEditorV3 | undefined;
   constructor() {
     T.userInfo("Loading...");
@@ -30,7 +30,7 @@ class AppDev {
       "mandelStatus",
       "btnResetMandel"
     );
-    this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
+    // this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
     // Initialiser l'éditeur de Palette V2/V3 et son callback
     this.palette = new PaletteEditorV3("paletteContainer");
     // testEventListener(); // @todo 2: vider!
@@ -48,9 +48,9 @@ async function initApp() {
   T.log(T.version(true));
   // Amorce de chaque cFract autonome
   app = new AppDev();
-  await app.mandel.initParent(app.palette?.lut);
+  await app.mandel.initParent();
   if (app.julia) {
-    await app.julia.initParent(app.palette?.lut);
+    await app.julia.initParent();
     app.mandel.lockedJulia = app.julia;
   }
   // Start palette callback
@@ -61,7 +61,7 @@ async function initApp() {
       if (app.julia) {
         app.julia.cImage.updatePalette(lut);
       }
-      T.userInfo("[Edit] Palette update");
+      T.userInfo(`[Edit] Palette update | calc=${app.mandel.calc.calcCount}`);
     });
   }
   T.userInfo("Ready for zoom !");
