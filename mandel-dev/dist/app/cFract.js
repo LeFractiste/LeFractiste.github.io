@@ -3,7 +3,6 @@
  * Refactoring - actions en cours, migration vers ts
  * Spec V4: Affichage parallèle de Mandelbrot et Julia, avec affichage des valeurs de c et interactions souris.
  * Code de test + typeDoc + myGenDoc  (test: debuggage sous Navigateur, eq, assert, testStates) - frame de debug.AI ? Jester?
-<<<<<<< HEAD
  * Plan V5: ordre de récupération: basic.html + bmp, fractTypes + cFract + cFractParams + overlay, + cImage + cCalc.test
  * Suite: cCalc(iter),  DEM + palette, mouseEvents
  
@@ -12,7 +11,7 @@
  * @todo 1: code/refactor/appDev.js --> ts !  oui, il faut le faire, après diminution AddDev --> cFract functions / events !
  * @todo 0: code/refact: migration params, galère*
  * @todo 0: génération du html, galère non débuggable ! Revenir en arrière, et générer du code console ?
- * @todo 1:
+ * @todo 1: test
  * @todo 1: code/parent: Utiliser le parent pour accéder à params (pour calc, analysis, input Router, fractDraw, externalRay = tous)
  * @todo 2: code/calc: Gérer param.calcMode et implémenter cFractCalc.setMode ?
  * @todo 2: code/HTML : Mandel utilise html-helper pour faire url<-->params
@@ -27,15 +26,11 @@
  * @todo 2: UX/cImage - definir l'interface commun à Iter float et Dist/pix (négative ou reuse des Iter petits ? Mais dist0=iter grands !)
  * @todo 1*: UX/PaletteEditor: le respécifier avec nodes et le fAIre. Voir chez Lily.
  * @todo 3: Web/SEO : SEO site + copyright + pub Utube
-=======
- * Spec V5: Version en TypeScript, proche du petit package(?)
- *   Il reste à : gérer les mouse touch events, et documenter, puis étoffer: intégrer analyse, cTest, zoonorama en Rust.
->>>>>>> rescue-stash
  */
-import { cImage } from "../pres/cImage.js";
+import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
-import { cFractDraw } from "../pres/fractDraw.js";
 import { cFractParams } from "../calc/cFractParams.js";
+import { cFractDraw } from "../pres/fractDraw.js"; //virer
 import { cUtils } from "../calc/utils.js";
 import { PointerRouter } from "../app/inputRouter.js";
 import { cTest } from "../analysis/cTest.js";
@@ -43,10 +38,10 @@ import { cTest } from "../analysis/cTest.js";
 export class cFract {
     canvas;
     ctx;
-    cImage;
+    present;
     _params;
     calc;
-    draw;
+    draw; /** @todo 1: deplacer */
     inputRouter;
     T;
     //Calc variables: //todo 2: envoyer des variables dans calc ? StateMachine ici
@@ -76,7 +71,7 @@ export class cFract {
             throw new Error(`Canvas #${canvasId} introuvable`);
         this.ctx = this.canvas.getContext("2d");
         // Crée cImage / pres
-        this.cImage = new cImage(this); //passer canvas et déléguer DrawOverlay ?
+        this.present = new cPresent(this); //passer canvas et déléguer DrawOverlay ?
         // Crée params - pourquoi private?
         this._params = new cFractParams(type, this);
         // Crée calc - sans calcul
@@ -89,7 +84,7 @@ export class cFract {
     async initParent(paletteLut) {
         // initialiser tout sauf calc
         if (paletteLut)
-            this.cImage.updatePalette(paletteLut);
+            this.present.updatePalette(paletteLut);
         // Last step: calc & rust & calcul up to render (point dur !)
         await this.calc.initCalc();
         this.T.userInfo("Initialized");
@@ -111,7 +106,7 @@ export class cFract {
                     this.lockedJulia.orbit = this.orbit; /** @todo 0: retest this ! */
                 }
                 const testIter = this.calc.getAt(px);
-                const testRgba = this.cImage.getAt(px);
+                const testRgba = this.present.getAt(px);
                 this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
                 this.render();
             },
@@ -157,10 +152,10 @@ export class cFract {
             case "CALC":
             case "PALETTE":
                 // build image
-                this.cImage.reCalcGrid(this.calc.calcBuffer, cFP.iterMax);
+                this.present.reCalcGrid(this.calc.calcBuffer, cFP.iterMax);
             case "DRAW":
                 // Canvas update, even for Draw only
-                this.ctx.putImageData(this.cImage.buffer, 0, 0);
+                this.ctx.putImageData(this.present.imageBuffer, 0, 0);
                 // Display last cDeep and orbit
                 this.draw.drawComplexPath(this.orbit);
                 // Display targets
@@ -187,7 +182,7 @@ export class cFract {
             // à faire
         }
         // Envoi de l'image (pour effacer overlay)
-        this.ctx.putImageData(this.cImage.buffer, 0, 0);
+        this.ctx.putImageData(this.present.imageBuffer, 0, 0);
         // Envoi de l'orbite
         this.draw.drawComplexPath(this.orbit);
         // Envoi des overlay

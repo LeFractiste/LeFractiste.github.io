@@ -52,7 +52,7 @@ export class cUtils {
         navigator.clipboard
             .writeText(text)
             .then(() => {
-            console.log(`[Info] Data copied to clipbaord !`);
+            console.log(`[Info] Data copied to clipboard !`);
         })
             .catch(err => {
             console.error("Error during clipboard copy", err);

@@ -57,9 +57,9 @@ async function initApp() {
   if (app.palette) {
     app.palette.init(lut => {
       if (!app) return;
-      app.mandel.cImage.updatePalette(lut);
+      app.mandel.cPresent.updatePalette(lut);
       if (app.julia) {
-        app.julia.cImage.updatePalette(lut);
+        app.julia.cPresent.updatePalette(lut);
       }
       T.userInfo(`[Edit] Palette update | calc=${app.mandel.calc.calcCount}`);
     });

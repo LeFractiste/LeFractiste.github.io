@@ -31,7 +31,9 @@
 
 # DONE
 
-- 4.8.1. : pour publier - amélioration ce todo, index.html & CSS, déplacé ../prepa, AppDev crea + cTest
+- 4.8.3: branche palette - éditeur palette + refactoring cPresent, IPersistable . onUpdate (render state machine).
+- 4.8.2. : publiée - compatible Touch !
+- 4.8.1. : pour publier - amélioration ce todo, index.html & CSS, déplacé ../prepa, AppDev crea + cTest + Touch
 - 4.8.0. : refactoring 100% - isJulia + ITestableGrid + reset + c2pix.round + window/canvas listeners + Rust stable + params setters
 - 4.7.x : branche rescue-stash pour débugger le refactoring encours.
 

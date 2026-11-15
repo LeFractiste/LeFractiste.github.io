@@ -2,7 +2,6 @@
  * Refactoring - actions en cours, migration vers ts
  * Spec V4: Affichage parallèle de Mandelbrot et Julia, avec affichage des valeurs de c et interactions souris.
  * Code de test + typeDoc + myGenDoc  (test: debuggage sous Navigateur, eq, assert, testStates) - frame de debug.AI ? Jester?
-<<<<<<< HEAD
  * Plan V5: ordre de récupération: basic.html + bmp, fractTypes + cFract + cFractParams + overlay, + cImage + cCalc.test
  * Suite: cCalc(iter),  DEM + palette, mouseEvents
  
@@ -11,7 +10,7 @@
  * @todo 1: code/refactor/appDev.js --> ts !  oui, il faut le faire, après diminution AddDev --> cFract functions / events !
  * @todo 0: code/refact: migration params, galère*
  * @todo 0: génération du html, galère non débuggable ! Revenir en arrière, et générer du code console ?
- * @todo 1:
+ * @todo 1: test
  * @todo 1: code/parent: Utiliser le parent pour accéder à params (pour calc, analysis, input Router, fractDraw, externalRay = tous)
  * @todo 2: code/calc: Gérer param.calcMode et implémenter cFractCalc.setMode ?
  * @todo 2: code/HTML : Mandel utilise html-helper pour faire url<-->params
@@ -26,12 +25,8 @@
  * @todo 2: UX/cImage - definir l'interface commun à Iter float et Dist/pix (négative ou reuse des Iter petits ? Mais dist0=iter grands !)
  * @todo 1*: UX/PaletteEditor: le respécifier avec nodes et le fAIre. Voir chez Lily.
  * @todo 3: Web/SEO : SEO site + copyright + pub Utube
-=======
- * Spec V5: Version en TypeScript, proche du petit package(?)
- *   Il reste à : gérer les mouse touch events, et documenter, puis étoffer: intégrer analyse, cTest, zoonorama en Rust.
->>>>>>> rescue-stash
  */
-import { cImage } from "../pres/cImage.js";
+import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
 import { cFractDraw } from "../pres/fractDraw.js";
 import { cTest } from "../analysis/cTest.js";
@@ -39,10 +34,10 @@ import { ComplexPoint, PixelPoint, IParent, IParams, IPointerRouter, PointerEven
 export declare class cFract implements IParent {
     canvas: HTMLCanvasElement;
     ctx: CanvasRenderingContext2D;
-    cImage: cImage;
+    present: cPresent;
     private _params;
     calc: cFractCalc;
-    draw: cFractDraw;
+    draw: cFractDraw; /** @todo 1: deplacer */
     inputRouter: IPointerRouter;
     T: cTest;
     private resetEl;

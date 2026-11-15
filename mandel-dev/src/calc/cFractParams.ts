@@ -120,6 +120,11 @@ export class cFractParams implements IParams {
     const py = Math.round((0.5 - (c.im - cF.center.im) / cF.span.im) * cF.size.y);
     return { x: px, y: py };
   }
+  // Provides the pixel size (constant in current linear projection).
+  getPixelSize(pix: PixelPoint = { x: 0.0, y: 0.0 }): number {
+    const span: ComplexPoint = this.span;
+    return span.re / this.size.x;
+  }
 
   // PAN (Glisser) : Déplace le centre
   onDrag(deltaPx: PixelPoint): void {
@@ -169,16 +174,5 @@ export class cFractParams implements IParams {
     cFP.center.im = 0.0;
     cFP.dia = 2.25; // 9/4
     this.setDirty(true);
-  }
-
-  // #region display
-  // untested
-  spyPixelMemory(): void {
-    if (!this.parent) return;
-    // Prepare display msg
-    const cFP = this;
-    const cF = cFP.parent;
-    const spyImage = cF.cImage.buffer.data.subarray(0, 5).join(",");
-    const spyWasmPayload = cF.calc.calcBuffer;
   }
 } /** */

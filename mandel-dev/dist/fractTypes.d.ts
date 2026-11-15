@@ -8,6 +8,12 @@
  * V1.0: homogène et global
  * Accès des sous-classes via IParent et IParams. Eviter les accès profonds !
  */
+export declare const APP_DATA: {
+    PAYLOAD_SIZE: number;
+    LUTSIZE: number;
+    small_diameter: number;
+    handle_diameter: number;
+};
 export interface AppVersionInfo {
     version: string;
     buildDate: string;
@@ -66,6 +72,7 @@ export interface IViewportParams {
     setCenter(c: ComplexPoint): void;
     pix2c(pix: PixelPoint): ComplexPoint;
     c2pix(c: ComplexPoint): PixelPoint;
+    getPixelSize(pix?: PixelPoint): number;
 }
 export interface IParams extends IViewportParams, IAlgoParams, PointerEventCallbacks {
 }
@@ -78,7 +85,7 @@ export interface IParent {
     canvas: HTMLCanvasElement;
     T: ITestableClass<HTMLElement>;
     ctx: CanvasRenderingContext2D;
-    cImage: IImage;
+    present: IPresent;
     cDeep: ComplexPoint;
     orbit?: ComplexPoint[];
     palette?: {
@@ -205,13 +212,23 @@ export interface IAgentVision {
     /** 3. Trouve le centre exact du minibrot / point fixe de Julia le plus proche via Newton 2D */
     findLocalAttractor(cInit: ComplexPoint, period: number): ComplexPoint;
 }
-export interface IImage {
+export interface IPresent {
     width: number;
     height: number;
-    buffer: ImageData;
+    imageBuffer: ImageData;
+    lut: Uint8Array;
+    palette: IPalette;
+    config: PresentConfig;
     updatePalette(lookUpTable: Uint8Array): void;
     reCalcGrid(wasmFloatBuffer: Float32Array, maxIter?: number): void;
+    calcAt(iter: number, pixDist: number, iterMax: number): ColorRGBA;
     getAt(pix: PixelPoint): ColorRGBA;
+}
+export interface PresentConfig {
+    pixelsClose: number;
+    cycles: number;
+    phase: number;
+    frequency?: number;
 }
 export type DrawType = "continuous" | "points" | "groupedPoints";
 export interface IDrawOverlay {
@@ -246,6 +263,7 @@ export interface ColorRGBA {
     b: number;
     a: number;
 }
+export type PalCallback = (lut: Uint8Array) => void;
 /** @deprecated Options de palette continue */
 export interface IPalOptions {
     cyclesH: number;
@@ -255,44 +273,33 @@ export interface IPalOptions {
     offsetV: number;
     size: number;
 }
-export type PalCallback = (lut: Uint8Array) => void;
-export interface IPaletteEditor {
-    container: HTMLElement;
-    options?: IPalOptions;
-    lut: Uint8Array;
-    onChange: PalCallback | null;
-}
-export interface IPalette {
-    indexColor0: number;
-    indexColorClose: number;
-    indexColorLines: number;
-    indexColorPoints: number;
-    pixelsClose: number;
-    readonly SIZE: number;
-    nodes: PaletteControlPoint[];
-    drawColor: PaletteControlPoint;
-    getColorAt(IterSmooth: number): ColorRGBA;
-}
-export interface PaletteControlPoint {
-    index: number;
-    color: ColorRGBA;
-    handleId?: string;
-}
 /** Représente un nœud (stop) coloré dans l'éditeur de gradient */
 export interface ColorNode {
-    id: string;
+    id?: string;
     position: number;
-    color: string;
-    smoothness?: number;
+    colorHex: string;
+    transitionTo?: "smooth" | "sine180" | "linear" | "sin90" | "cos90" | "step" | "hidden";
 }
 /** Configuration complète de la palette (Hybride Nœuds + Sinusoïdes style Inigo Quilez) */
 export interface PaletteConfig {
     name: string;
     nodes: ColorNode[];
-    interpolation: "sine" | "linear" | "spline";
-    frequency: number;
-    phase: number;
-    cycles: number;
+    colorIn: string;
+    colorNear: string;
+}
+export interface IPalette extends ITestableGrid<number, ColorRGBA> {
+    config?: PaletteConfig;
+    calcAt(index: number): any;
+}
+export interface IControlPoint extends PointerEventCallbacks {
+    colorStr: string;
+    diameter: number;
+    movingLine: PixelPoint[];
+    index: number;
+    onDrag: (deltaPix: PixelPoint) => void;
+    onClick: () => void;
+    draw(): void;
+    set display(text: string);
 }
 /** Paramètres de cartographie pour fusionner smoothIter et DEM en un seul number [0..1] */
 export interface MappingScaleConfig {
@@ -313,5 +320,11 @@ export interface FractalVisualState {
     palette: PaletteConfig;
     mapping: MappingScaleConfig;
     postProcess: PostProcessingConfig;
+}
+export interface IPaletteEditor {
+    container: HTMLElement;
+    options?: IPalOptions;
+    lut: Uint8Array;
+    onChange: PalCallback | null;
 }
 //# sourceMappingURL=fractTypes.d.ts.map

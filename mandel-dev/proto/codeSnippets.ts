@@ -310,4 +310,23 @@ switch (expr) {
     console.log(`Sorry, we are out of ${expr}.`);
 }
 
+// #region canvas overlay
+/** HTML
+ * <div class="fractal-wrapper" style="position: relative; display: inline-block;">
+  <!-- Le canvas principal du moteur de fractale -->
+  <canvas id="mandelCanvas" width="800" height="600"></canvas>
+  <!-- Le canvas overlay transparent par-dessus -->
+  <canvas id="overlayCanvas" width="800" height="600" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+</div>
+ */
+/**
+ * Le rôle crucial de pointer-events: none
+ * Si tu ajoutes pointer-events: none; en CSS sur l'overlay, tous les clics et mouvements de souris traversent l'overlay
+ *    pour aller directement frapper le mandelCanvas (pratique pour le zoom/pan).
+ * Si tu veux que l'utilisateur puisse interagir directement avec l'overlay (cliquer sur des poignées, dessiner),
+ *    tu retires cette ligne ou tu gères les écouteurs d'événements directement sur l'overlay.
+ * MDN: voir propriétés CSS position et pointer-events, et API Web: HTMLCanvasElement
+ */
+
+
 // #endRegion

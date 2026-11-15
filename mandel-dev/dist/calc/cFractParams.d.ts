@@ -33,11 +33,11 @@ export declare class cFractParams implements IParams {
     setVector(dia: number, angleDeg?: number): void;
     pix2c(point: PixelPoint): ComplexPoint;
     c2pix(c: ComplexPoint): PixelPoint;
+    getPixelSize(pix?: PixelPoint): number;
     onDrag(deltaPx: PixelPoint): void;
     onClick(pix: PixelPoint): void;
     onZoom_centered(zoomFactor: number): void;
     onZoom(pix: PixelPoint, zoomFactor: number): void;
     onReset(): void;
-    spyPixelMemory(): void;
 } /** */
 //# sourceMappingURL=cFractParams.d.ts.map

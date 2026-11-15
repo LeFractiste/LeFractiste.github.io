@@ -109,6 +109,11 @@ export class cFractParams {
         const py = Math.round((0.5 - (c.im - cF.center.im) / cF.span.im) * cF.size.y);
         return { x: px, y: py };
     }
+    // Provides the pixel size (constant in current linear projection).
+    getPixelSize(pix = { x: 0.0, y: 0.0 }) {
+        const span = this.span;
+        return span.re / this.size.x;
+    }
     // PAN (Glisser) : Déplace le centre
     onDrag(deltaPx) {
         const cFP = this;
@@ -155,17 +160,6 @@ export class cFractParams {
         cFP.center.im = 0.0;
         cFP.dia = 2.25; // 9/4
         this.setDirty(true);
-    }
-    // #region display
-    // untested
-    spyPixelMemory() {
-        if (!this.parent)
-            return;
-        // Prepare display msg
-        const cFP = this;
-        const cF = cFP.parent;
-        const spyImage = cF.cImage.buffer.data.subarray(0, 5).join(",");
-        const spyWasmPayload = cF.calc.calcBuffer;
     }
 } /** */
 //# sourceMappingURL=cFractParams.js.map

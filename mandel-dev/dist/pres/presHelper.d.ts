@@ -1,6 +1,15 @@
 /** presHelper.ts - V0.1 - copyright LeFractiste 2026
  * Helper graphical functions like colors */
 import { ColorRGBA } from "../fractTypes.js";
+/** class ColorHelper {
+  // Hexadecimal string like "#ffcc00" or "#fc0"
+  hex: string;
+  constructor(colorHex : string) {this.hex = colorHex};
+} */
+export declare function hexToRGBA(hex: string): ColorRGBA;
+/** Color helper: conversion hex string to rgb @todo 0: colorHandler.ts */
+export declare function hexToRgb(hex: string): [number, number, number];
+/** Conversion from hsv to rgb */
 export declare function hsvToRgb(h: number, s: number, v: number): ColorRGBA;
 /** Snippets
   // Génération de la LUT, interpolation sinusoïdales. Appel séparé du callback.

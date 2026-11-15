@@ -1,9 +1,45 @@
 /** presHelper.ts - V0.1 - copyright LeFractiste 2026
  * Helper graphical functions like colors */
 
-import { ColorRGBA, PaletteControlPoint } from "../fractTypes.js";
+import { ColorRGBA } from "../fractTypes.js";
 
-// Fonction utilitaire de conversion HSV -> RGB
+/** class ColorHelper {
+  // Hexadecimal string like "#ffcc00" or "#fc0"
+  hex: string;
+  constructor(colorHex : string) {this.hex = colorHex};
+} */
+
+export function hexToRGBA(hex: string): ColorRGBA {
+  let cleanHex = hex.replace("#", "");
+  if (cleanHex.length === 3) {
+    cleanHex = cleanHex
+      .split("")
+      .map(c => c + c)
+      .join("");
+  }
+  const num = parseInt(cleanHex, 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255, a: 255 };
+}
+
+/** Color helper: conversion hex string to rgb @todo 0: colorHandler.ts */
+export function hexToRgb(hex: string): [number, number, number] {
+  let cleanHex = hex.replace("#", "");
+  // short colors #111 -> #111111
+  if (cleanHex.length === 3) {
+    cleanHex = cleanHex
+      .split("")
+      .map(c => c + c)
+      .join("");
+  }
+  const num = parseInt(cleanHex, 16);
+  return [
+    (num >> 16) & 255,
+    (num >> 8) & 255,
+    num & 255
+  ]; /** @todo 0: ColorRGBA ou rapide: UInt? */
+}
+
+/** Conversion from hsv to rgb */
 export function hsvToRgb(h: number, s: number, v: number): ColorRGBA {
   let c = v * s;
   let x = c * (1 - Math.abs(((h / 60) % 2) - 1));

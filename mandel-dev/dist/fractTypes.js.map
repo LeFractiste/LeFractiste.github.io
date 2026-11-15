@@ -1,1 +1,1 @@
-{"version":3,"file":"fractTypes.js","sourceRoot":"","sources":["../src/fractTypes.ts"],"names":[],"mappings":"AAAA,wDAAwD"}
+{"version":3,"file":"fractTypes.js","sourceRoot":"","sources":["../src/fractTypes.ts"],"names":[],"mappings":"AAAA,wDAAwD;AAExD;;;;;;;;;GASG;AAEH,iBAAiB;AAEjB,MAAM,CAAC,MAAM,QAAQ,GAAG;IACtB,YAAY,EAAE,CAAC,EAAE,yDAAyD;IAC1E,OAAO,EAAE,IAAI;IACb,cAAc,EAAE,EAAE;IAClB,eAAe,EAAE,EAAE;CACpB,CAAC"}

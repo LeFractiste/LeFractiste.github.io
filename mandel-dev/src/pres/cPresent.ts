@@ -1,4 +1,10 @@
 /** cImage.ts - V1.1 - Copyright LeFractiste 2026
+ * * @spec: interface de couleurs continue.
+ *  1. Continue sous zoom. Si calcul direct, les plages de iter sont: 5-100 (départ). 200-400 (standard). 500-1000 / 2000 (deep).
+ *  2. Si calcul de distance, DEM va de +/- 2 à 0  (très petit: comparer à la taille pixel  -pixelClose = 3 à 10).
+ *  3. Continue auprès de la fractale,  en mode hybride (direct+DEM) - transition: continuous colors - CloseColor = DEM=10 pixels - BlackColor (IterMax)
+ *  4. Le calcul de cImage doit être rapide (@todo 2: shader en webGL plus tard).
+ *  5. Doit éventuellement permettre d'autres effets. Exemple: modifier closeColor selon l'angle autour du centre du miniBrot ?
  * V1.0: Gestionnaire de buffer d'image et de LUT (LookUp Table) autonome
  * @todo V2.0: passer à classe Presentation, qui intègre:
  * cImage: Gestionnaire d'image, agnostique du contenu - reçoit ses buffers de Wasm et palette.
@@ -9,44 +15,50 @@
  * @todo: doit-on avoir 1024 couleurs, ou 256 couleurs (bitmap sur un octet)
  */
 
-import { ColorRGBA, PixelPoint, IImage, ITestableGrid, IParent } from "../fractTypes.js";
+import { cFractDraw } from "../pres/fractDraw.js";
+import { cPalette } from "../pres/cPalette.js";
+import { hexToRGBA } from "../pres/presHelper.js";
+import {
+  APP_DATA,
+  ColorRGBA,
+  PixelPoint,
+  IPresent,
+  PresentConfig,
+  ITestableGrid,
+  IParent
+} from "../fractTypes.js";
 
-const PAYLOAD_SIZE = 5; // [iter, smooth_iter, z_re, z_im, distance/escape angle]
-const LUTSIZE = 1024;
-export class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
+const LUTSIZE = APP_DATA.LUTSIZE;
+const PAYLOAD_SIZE = APP_DATA.PAYLOAD_SIZE;
+
+export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> {
   parent: IParent;
   width: number;
   height: number;
-  buffer: ImageData;
+  imageBuffer: ImageData;
+  palette: cPalette;
+  config: PresentConfig;
   // colors LookUp Table
-  private lut: Uint8Array;
+  public lut: Uint8Array;
+  private pixelsCloseDist: number; //for calcAt
 
   constructor(parent: IParent) {
     this.parent = parent;
     this.width = parent.canvas.width;
     this.height = parent.canvas.height;
-    this.buffer = new ImageData(this.width, this.height);
+    this.imageBuffer = new ImageData(this.width, this.height);
+    this.config = {
+      // lutsize: fixed
+      pixelsClose: 3,
+      // frequency: 1.0; // Fréquence globale des ondes de couleur
+      cycles: 4,
+      phase: 0
+    };
     // LUT de LUTSIZE couleurs x 4 canaux (RGBA) = beaucoup d'octets
     this.lut = new Uint8Array(LUTSIZE * 4);
     // Génération automatique d'une palette par défaut
-    this.initDefaultPalette();
-  }
-
-  /**
-   * Génère une palette arc-en-ciel / bleu-or fluide par défaut
-   * Évite l'écran noir si aucun PaletteEditor n'est fourni.
-   * @todo 0: récupérer cette palette "Basic" en mode V3=ColorNodes
-   */
-  private initDefaultPalette(): void {
-    for (let i = 0; i < LUTSIZE; i++) {
-      const t = i / LUTSIZE;
-      const idx = i * 4;
-      // Dégradé sinusoidal classique (Bleu -> Cyan -> Or -> Rouge)
-      this.lut[idx] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t))); // R
-      this.lut[idx + 1] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 2))); // G
-      this.lut[idx + 2] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 4))); // B
-      this.lut[idx + 3] = 255; // Alpha
-    }
+    this.palette = new cPalette(this, "gold");
+    this.pixelsCloseDist = this.config.pixelsClose * this.parent.params.getPixelSize();
   }
 
   /**
@@ -61,7 +73,7 @@ export class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
       this.lut.set(
         lookUpTable
       ); /** @todo 0: que fait Int8Array.set ? 256-->1024 : la doc dit injecte 1/4. Le code semble injecter 4 fois. */
-      this.parent.onUpdate("PALETTE");
+      this.parent.onUpdate("PALETTE"); // in return, parent calls reCalcGrid
     }
   }
 
@@ -69,7 +81,7 @@ export class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
   getAt(pt: PixelPoint): ColorRGBA {
     const inBounds = pt.x >= 0 && pt.x <= this.width && pt.y >= 0 && pt.y <= this.height;
     if (!inBounds) return { r: 0, g: 0, b: 0, a: 128 }; //error
-    const pixels = this.buffer.data;
+    const pixels = this.imageBuffer.data;
     const index = 4 * (Math.floor(pt.x) + this.width * Math.floor(pt.y));
     const rgba = {
       r: pixels[index],
@@ -83,26 +95,38 @@ export class cImage implements IImage, ITestableGrid<PixelPoint, ColorRGBA> {
   /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
    */
   reCalcGrid(wasmFloatBuffer: Float32Array, iterMax = this.parent.params.iterMax): void {
-    const pixels = this.buffer.data;
+    const pixels = this.imageBuffer.data;
     const lutSize = this.lut.length / 4;
-    for (let i = 0; i < this.width * this.height; i++) {
-      const payloadIdx = i * PAYLOAD_SIZE;
+    for (let pixIndex = 0; pixIndex < this.width * this.height; pixIndex++) {
+      const payloadIdx = pixIndex * PAYLOAD_SIZE;
       const iter = wasmFloatBuffer[payloadIdx];
-      const index = i * 4;
-      if (iter >= iterMax) {
-        // Intérieur de l'ensemble : NOIR OPAQUE
-        pixels[index] = 0;
-        pixels[index + 1] = 0;
-        pixels[index + 2] = 0;
-        pixels[index + 3] = 255;
-      } else {
-        // Extérieur : Mappage sur la LUT via le modulo
-        const lutIdx = Math.floor(iter % lutSize) * 4;
-        pixels[index] = this.lut[lutIdx];
-        pixels[index + 1] = this.lut[lutIdx + 1];
-        pixels[index + 2] = this.lut[lutIdx + 2];
-        pixels[index + 3] = 255;
-      }
+      const pixDist = wasmFloatBuffer[payloadIdx + 4];
+      const color: ColorRGBA = this.calcAt(iter, pixDist, iterMax); // send dist later ! one variable !
+      const index = pixIndex * 4;
+      pixels[index] = color.r;
+      pixels[index + 1] = color.g;
+      pixels[index + 2] = color.b;
+      pixels[index + 3] = color.a;
+    }
+  }
+
+  // Color related to a given fractal iteration
+  calcAt(iter: number, dist: number, iterMax: number): ColorRGBA {
+    // interior
+    if (iter >= this.parent.params.iterMax)
+      // Intérieur de l'ensemble : NOIR OPAQUE
+      return this.palette.colorBlk;
+    // close
+    if (dist < this.pixelsCloseDist) return this.palette.colorClose;
+    {
+      // Extérieur : Mappage sur la LUT via le modulo
+      const lutIdx = Math.floor(iter % LUTSIZE) * 4;
+      return {
+        r: this.lut[lutIdx],
+        g: this.lut[lutIdx + 1],
+        b: this.lut[lutIdx + 2],
+        a: 255
+      };
     } // no onUpdate !
   }
 

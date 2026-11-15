@@ -13,6 +13,13 @@
 
 // #region Coding
 
+export const APP_DATA = {
+  PAYLOAD_SIZE: 5, // [iter, smooth_iter, z_re, z_im, distance/escape angle]
+  LUTSIZE: 1024,
+  small_diameter: 10,
+  handle_diameter: 20
+};
+
 // Gestion de version
 export interface AppVersionInfo {
   version: string;
@@ -93,7 +100,7 @@ export interface IViewportParams {
   setCenter(c: ComplexPoint): void;
   pix2c(pix: PixelPoint): ComplexPoint;
   c2pix(c: ComplexPoint): PixelPoint;
-  //c2pix and pix2c ? (no: different projection = other params & arguments)
+  getPixelSize(pix?: PixelPoint): number;
 }
 
 // Interface d'accès externe aux paramètres
@@ -111,7 +118,7 @@ export interface IParent {
   canvas: HTMLCanvasElement;
   T: ITestableClass<HTMLElement>;
   ctx: CanvasRenderingContext2D;
-  cImage: IImage;
+  present: IPresent;
   cDeep: ComplexPoint; // point of interest
   orbit?: ComplexPoint[]; // orbit of that point
   palette?: {
@@ -284,14 +291,25 @@ export interface IAgentVision {
 }
 
 // #region Presentation
-
-export interface IImage {
+// Handles final rendering of cFract - renamed IPresent from IImage
+export interface IPresent {
   width: number;
   height: number;
-  buffer: ImageData;
+  imageBuffer: ImageData;
+  lut: Uint8Array;
+  palette: IPalette;
+  config: PresentConfig;
   updatePalette(lookUpTable: Uint8Array): void;
   reCalcGrid(wasmFloatBuffer: Float32Array, maxIter?: number): void;
+  calcAt(iter: number, pixDist: number, iterMax: number): ColorRGBA;
   getAt(pix: PixelPoint): ColorRGBA;
+}
+
+export interface PresentConfig {
+  pixelsClose: number;
+  cycles: number; // Nombre de répétitions de la palette sur l'échelle d'itérations
+  phase: number; // Décalage de phase global
+  frequency?: number; // Fréquence globale des ondes de couleur - servira à animer ?
 }
 
 export type DrawType = "continuous" | "points" | "groupedPoints";
@@ -330,9 +348,8 @@ export interface InteractiveHandle {
   onDrag?: (newC: ComplexPoint) => void;
 }
 
-//#region Palette V1
+//#region Palette
 
-// Gestion Simplifiée de la Palette
 // ColorRGBA, PaletteControlPoint, IPalette - string "#rrggbb": plus facile!
 export interface ColorRGBA {
   r: number;
@@ -340,6 +357,10 @@ export interface ColorRGBA {
   b: number;
   a: number;
 }
+
+export type PalCallback = (lut: Uint8Array) => void;
+
+/* Palette editor */
 
 /** @deprecated Options de palette continue */
 export interface IPalOptions {
@@ -351,57 +372,42 @@ export interface IPalOptions {
   size: number;
 }
 
-export type PalCallback = (lut: Uint8Array) => void;
-
-/* Palette editor */
-export interface IPaletteEditor {
-  container: HTMLElement;
-  options?: IPalOptions; //incompatible V3 + persist
-  lut: Uint8Array; //rename lookUpTable --> palette ?
-  onChange: PalCallback | null;
-}
-
-// Anciens objets prévus pour le contrôle
-
-// Options de palette fractale V2
-export interface IPalette {
-  // lut
-  indexColor0: number;
-  indexColorClose: number;
-  indexColorLines: number;
-  indexColorPoints: number;
-  pixelsClose: number;
-  readonly SIZE: number;
-  nodes: PaletteControlPoint[];
-  drawColor: PaletteControlPoint; //overlayColor
-  getColorAt(IterSmooth: number): ColorRGBA; //number -> type IterCalc
-}
-
-export interface PaletteControlPoint {
-  index: number; // rename ColorIndex - Position dans la rampe [0..1] ?
-  color: ColorRGBA;
-  handleId?: string; // Lié à un handle graphique si en mode édition
-}
-
-//#region paletteEditor V3
-
 /** Représente un nœud (stop) coloré dans l'éditeur de gradient */
 export interface ColorNode {
-  id: string;
+  id?: string; // used to create the HTMLElement and identify the active ColorNode
   position: number; // Position normalisée sur l'échelle globale [0.0 - 1.0]
-  color: string; // Couleur au format hexadécimal (ex: "#ffaa00")
-  smoothness?: number; // Contrôle de la transition locale
+  colorHex: string; // Couleur au format hexadécimal (ex: "#ffaa00")
+  transitionTo?: "smooth" | "sine180" | "linear" | "sin90" | "cos90" | "step" | "hidden"; /// Contrôle de la transition
 }
 
 /** Configuration complète de la palette (Hybride Nœuds + Sinusoïdes style Inigo Quilez) */
 export interface PaletteConfig {
   name: string; // Nom de la palette (ex: "gold", "steel", "fire", "autumn", "blues")
   nodes: ColorNode[]; // Liste des nœuds éditables
-  interpolation: "sine" | "linear" | "spline"; // 'sine' par défaut (génère de superbes plateaux)
-  frequency: number; // Fréquence globale des ondes de couleur
-  phase: number; // Décalage de phase global
-  cycles: number; // Nombre de répétitions de la palette sur l'échelle d'itérations
+  colorIn: string;
+  colorNear: string;
 }
+
+// Options de palette fractale continue
+export interface IPalette extends ITestableGrid<number, ColorRGBA> {
+  // lut: parent.lut
+  config?: PaletteConfig; // editable
+  calcAt(index: number);
+}
+
+// Control point : moving along a closed line for ColorNode HTMLInputElement
+export interface IControlPoint extends PointerEventCallbacks {
+  colorStr: string;
+  diameter: number;
+  movingLine: PixelPoint[];
+  index: number;
+  onDrag: (deltaPix: PixelPoint) => void;
+  onClick: () => void;
+  draw(): void;
+  set display(text: string);
+}
+
+//#region editor params V3
 
 /** Paramètres de cartographie pour fusionner smoothIter et DEM en un seul number [0..1] */
 export interface MappingScaleConfig {
@@ -424,4 +430,12 @@ export interface FractalVisualState {
   palette: PaletteConfig;
   mapping: MappingScaleConfig;
   postProcess: PostProcessingConfig;
+}
+
+// #region editor */
+export interface IPaletteEditor {
+  container: HTMLElement;
+  options?: IPalOptions; //incompatible V3 + persist
+  lut: Uint8Array; //rename lookUpTable --> palette ?
+  onChange: PalCallback | null;
 }

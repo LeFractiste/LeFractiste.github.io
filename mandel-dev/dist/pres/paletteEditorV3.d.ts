@@ -6,12 +6,6 @@
  * PLug-in: l'éditeur s'injecte dans un HTMLElement (renderUI), et se met à jour, via le setter isDirty=true.
  * Calcul de palette (lut): LUTSIZE=256 couleurs, en interpolation linéaire or sinus.
  * Interaction: le parent est appDev. Idéalement, le parent devrait être cImage.
- * Analyse: interface de couleurs continue.
- *  1. Continue sous zoom. Si calcul direct, les plages de iter sont: 5-100 (départ). 200-400 (standard). 500-1000 / 2000 (deep).
- *  2. Si calcul de distance, DEM va de +/- 2 à 0  (très petit: comparer à la taille pixel  -pixelClose = 3 à 10).
- *  3. Continue auprès de la fractale,  en mode hybride (direct+DEM) - transition: continuous colors - CloseColor = DEM=10 pixels - BlackColor (IterMax)
- *  4. Le calcul de cImage doit être rapide (@todo 2: shader en webGL plus tard).
- *  5. Doit éventuellement permettre d'autres effets. Exemple: modifier closeColor selon l'angle autour du centre du miniBrot ?
  * @todo 0: bug. OnChange n'injecte pas la palette. (redéplacé onChange. Créer branche et recompiler).
  * @todfo 0: bug - l'édition de couleur en RGB incompatible du clavier -une seule touche=out
  * @todo 1: trouver interface couleurs Iter DEM continue. Pas facile à définir ! color=f(iter, DEM(pixelSize, pixelClose), lut(nodes), UX effect).

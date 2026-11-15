@@ -6,12 +6,6 @@
  * PLug-in: l'éditeur s'injecte dans un HTMLElement (renderUI), et se met à jour, via le setter isDirty=true.
  * Calcul de palette (lut): LUTSIZE=256 couleurs, en interpolation linéaire or sinus.
  * Interaction: le parent est appDev. Idéalement, le parent devrait être cImage.
- * Analyse: interface de couleurs continue.
- *  1. Continue sous zoom. Si calcul direct, les plages de iter sont: 5-100 (départ). 200-400 (standard). 500-1000 / 2000 (deep).
- *  2. Si calcul de distance, DEM va de +/- 2 à 0  (très petit: comparer à la taille pixel  -pixelClose = 3 à 10).
- *  3. Continue auprès de la fractale,  en mode hybride (direct+DEM) - transition: continuous colors - CloseColor = DEM=10 pixels - BlackColor (IterMax)
- *  4. Le calcul de cImage doit être rapide (@todo 2: shader en webGL plus tard).
- *  5. Doit éventuellement permettre d'autres effets. Exemple: modifier closeColor selon l'angle autour du centre du miniBrot ?
  * @todo 0: bug. OnChange n'injecte pas la palette. (redéplacé onChange. Créer branche et recompiler).
  * @todfo 0: bug - l'édition de couleur en RGB incompatible du clavier -une seule touche=out
  * @todo 1: trouver interface couleurs Iter DEM continue. Pas facile à définir ! color=f(iter, DEM(pixelSize, pixelClose), lut(nodes), UX effect).
@@ -24,7 +18,7 @@
  * @todo 2: ajouter à cFract la possibilité d'injecter lut depuis mandel à Julia.
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
-import { DEFAULT_PALETTES } from "../pres/paletteData.js";
+import { PALETTE_DATA } from "../configData.js";
 import { AppPersist } from "../app/appPersist.js";
 /** @todo 2: fichiers: après tests, redécouper le code des fichiers presentation */
 /** @todo 1: créer interface IUXclass<parent> new(parent, HTMLElement), init(cb), onChange */
@@ -43,7 +37,7 @@ export class PaletteEditorV3 {
             throw new Error(`Container ${containerId} not found`);
         this.container = el;
         // Charger le défaut (gold)
-        this.config = JSON.parse(JSON.stringify(DEFAULT_PALETTES["gold"]));
+        this.config = JSON.parse(JSON.stringify(PALETTE_DATA["gold"]));
         this.rebuildLUT;
         this.renderUI(); // gradientUI included
         this.isDirty();
@@ -98,8 +92,8 @@ export class PaletteEditorV3 {
         if (select) {
             select.addEventListener("change", e => {
                 const val = e.target.value;
-                if (DEFAULT_PALETTES[val]) {
-                    this.config = JSON.parse(JSON.stringify(DEFAULT_PALETTES[val])); /** @todo 2: refact = déleguer à persist? */
+                if (PALETTE_DATA[val]) {
+                    this.config = JSON.parse(JSON.stringify(PALETTE_DATA[val])); /** @todo 2: refact = déleguer à persist? */
                     this.isDirty(); // LUT+onChange+gradient
                 }
             });
@@ -123,7 +117,7 @@ export class PaletteEditorV3 {
                 const newNode = {
                     id: "n_" + Date.now(),
                     position: pos,
-                    color: "#888888" /** grey: why? */
+                    colorHex: "#888888" /** grey: why? */
                 };
                 this.config.nodes.push(newNode);
                 this.config.nodes.sort((a, b) => a.position - b.position);
@@ -143,7 +137,9 @@ export class PaletteEditorV3 {
         bar.querySelectorAll(".node-handle").forEach(el => el.remove());
         // Builds the editor nodes
         const sortedNodes = [...this.config.nodes].sort((a, b) => a.position - b.position);
-        const cssStops = sortedNodes.map(n => `${n.color} ${n.position * 100}%`).join(", ");
+        const cssStops = sortedNodes
+            .map(n => `${n.colorHex} ${n.position * 100}%`)
+            .join(", ");
         bar.style.background = `linear-gradient(to right, ${cssStops})`;
         // Poser les poignées tactiles sur la barre
         sortedNodes.forEach(node => {
@@ -165,7 +161,7 @@ export class PaletteEditorV3 {
             // Gestion du clic/sélection du nœud
             handle.addEventListener("click", e => {
                 e.stopPropagation();
-                this.selectedNodeId = node.id;
+                this.selectedNodeId = node.id || null;
                 this.showInspector(node);
                 this.updateGradientVisual();
             });
@@ -177,12 +173,12 @@ export class PaletteEditorV3 {
         if (!inspector)
             return;
         inspector.innerHTML = `
-      <label>Couleur : <input type="color" id="nodeColorInput" value="${node.color}"></label>
+      <label>Couleur : <input type="color" id="nodeColorInput" value="${node.colorHex}"></label>
       <button id="nodeDeleteBtn" style="background: #a22; color:#fff; border:none; padding:2px 6px; cursor:pointer;">Delete</button>
     `;
         const colorInput = inspector.querySelector("#nodeColorInput"); //input type=color
         colorInput?.addEventListener("input", e => {
-            node.color = e.target.value;
+            node.colorHex = e.target.value;
             this.isDirty(); // LUT+onchange+gradient
         });
         const delBtn = inspector.querySelector("#nodeDeleteBtn");
@@ -229,13 +225,13 @@ export class PaletteEditorV3 {
             }
         }
         if (left === right || right.position === left.position) {
-            return this.hexToRgb(left.color);
+            return this.hexToRgb(left.colorHex);
         }
         // Facteur local d'interpolation entre les deux nœuds
         const localT = (t - left.position) / (right.position - left.position);
         // Interpolation linéaire simple (ou application des ondes sinusoïdales si mode 'sine')
-        const c1 = this.hexToRgb(left.color);
-        const c2 = this.hexToRgb(right.color);
+        const c1 = this.hexToRgb(left.colorHex);
+        const c2 = this.hexToRgb(right.colorHex);
         const r = Math.round(c1[0] + (c2[0] - c1[0]) * localT);
         const g = Math.round(c1[1] + (c2[1] - c1[1]) * localT);
         const b = Math.round(c1[2] + (c2[2] - c1[2]) * localT);
