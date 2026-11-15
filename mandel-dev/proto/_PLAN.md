@@ -26,12 +26,13 @@
 - @todo 1: UX/CSS: synchroniser palette et le CSS de site (harmonie) 50%: couleurs des palettes et boutons
 - @todo 1: UX/PaletteEditor: le respécifier avec nodes et le fAIre. Voir chez Lily.
 - @todo 3: Web/SEO : SEO site + copyright + pub Utube +site.map + robots.txt + enregistrer sur Google Search Console + meta name=description
-- étodo 3: Web/pub = loier les réseaux sociaux - FaceBook et LinkedIn de A.A. + FractalForums + uLiege
+- étodo 3: Web/pub = lier les réseaux sociaux - FaceBook et LinkedIn de A.A. + FractalForums + uLiege
 - @todo 3: web/domain - achat sur Namecheap/OVHcloud?
 
 # DONE
 
-- 4.8.3: branche palette - éditeur palette + refactoring cPresent, IPersistable . onUpdate (render state machine).
+- 4.8.5. Test to fix - Add periodicity ? Edit color on colorNode ? branch: palette - refactored and compiled - cPresent, cPalette, cControlPoint, APP_DATA
+- 4.8.4. - 4.8.e3: branche palette - éditeur palette +ng cPresent, IPersistable . onUpdate (render state machine).
 - 4.8.2. : publiée - compatible Touch !
 - 4.8.1. : pour publier - amélioration ce todo, index.html & CSS, déplacé ../prepa, AppDev crea + cTest + Touch
 - 4.8.0. : refactoring 100% - isJulia + ITestableGrid + reset + c2pix.round + window/canvas listeners + Rust stable + params setters
@@ -39,7 +40,19 @@
 
 # VERSIONS
 
+PAGES
+
+## V1: cFract simple --> évolue pour devenir page srv
+
 # Idees
+
+## V2: DEM --> évolue pour devenir l'éditeur esthétique
+
+## V3: analysis --> évolue pour devenir page technique
+
+#V3:
+
+#
 
 Spécifications d'idées pour le moteur de Fractales
 

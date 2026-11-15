@@ -34,17 +34,23 @@ export class cPresent {
         this.height = parent.canvas.height;
         this.imageBuffer = new ImageData(this.width, this.height);
         this.config = {
+            paletteName: "default",
             // lutsize: fixed
-            pixelsClose: 3,
+            pixelsClose: 10,
             // frequency: 1.0; // Fréquence globale des ondes de couleur
             cycles: 4,
             phase: 0
         };
-        // LUT de LUTSIZE couleurs x 4 canaux (RGBA) = beaucoup d'octets
+        // LUT de LUTSIZE couleurs x 4 canaux (RGBA)
         this.lut = new Uint8Array(LUTSIZE * 4);
-        // Génération automatique d'une palette par défaut
-        this.palette = new cPalette(this, "gold");
+        // Initialize la LUT
+        this.palette = new cPalette(this);
         this.pixelsCloseDist = this.config.pixelsClose * this.parent.params.getPixelSize();
+    }
+    // Initialisation complémentaire
+    initPalette(paletteName = "gold") {
+        this.config.paletteName = paletteName;
+        this.palette.initConfig(paletteName);
     }
     /**
      * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)

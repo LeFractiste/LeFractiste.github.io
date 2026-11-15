@@ -25,31 +25,38 @@ export class cPalette
   public colorClose: ColorRGBA;
   // lut: use parent.lut !
 
-  constructor(parent: IPresent, presetName: string) {
+  constructor(parent: IPresent) {
     this.parent = parent;
-    this.config = this.init(presetName);
-    this.colorBlk = hexToRGBA(this.config?.colorIn || "#000");
-    this.colorClose = hexToRGBA(this.config?.colorNear || "#fff");
+    // First try: defaultdata
+    this.initDefaultPalette(this.parent.lut);
+    this.config = undefined;
+    this.colorBlk = hexToRGBA("#000");
+    this.colorClose = hexToRGBA("#fc0");
   }
 
-  init(presetName: string): PaletteConfig | undefined {
-    if ((presetName = "direct")) {
+  // Loads an editable palette
+  initConfig(presetName: string): void {
+    if (presetName === "default") {
       // Computed palette - not editable !
-      this.initDefaultPalette();
-      return undefined;
+      this.initDefaultPalette(this.parent.lut);
     } else {
-      // Short palette
+      // Editable palette
       const defaultData = PALETTE_DATA[presetName] || PALETTE_DATA["gold"];
-
-      const config: PaletteConfig = JSON.parse(JSON.stringify(defaultData));
+      // create a copy
+      this.deserialize(JSON.stringify(defaultData));
+      // color conversion
       this.reCalcGrid();
-      return config;
     }
   }
 
   /** Algorithme d'interpolation (Linéaire ou Sinusoïdal type Inigo Quilez) vers une LUT RGB */
   public reCalcGrid(): void {
+    if (!this.config) return;
     const lut = this.parent.lut;
+    // color conversion
+    this.colorBlk = hexToRGBA(this.config.colorIn);
+    this.colorClose = hexToRGBA(this.config.colorNear);
+    // recompute the lut based on config (origin: init or from editor)
     for (let i = 0; i < LUTSIZE; i++) {
       const t = i / (LUTSIZE - 1); // t=position 0..1
       const rgb = this.calcAt(t);
@@ -120,9 +127,8 @@ export class cPalette
    * Évite l'écran noir si aucun PaletteEditor n'est fourni.
    * @todo 0: récupérer cette palette "Basic" en mode V3=ColorNodes
    */
-  private initDefaultPalette(): void {
-    const lut = this.parent.lut;
-    if (lut.length !== LUTSIZE) debugger;
+  private initDefaultPalette(lut: Uint8Array): void {
+    if (lut.length !== LUTSIZE * 4) debugger;
     for (let i = 0; i < LUTSIZE; i++) {
       const t = i / LUTSIZE;
       const idx = i * 4;

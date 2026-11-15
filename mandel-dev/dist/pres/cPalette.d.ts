@@ -8,8 +8,8 @@ export declare class cPalette implements IPalette, IPersistable, ITestableGrid<n
     config?: PaletteConfig;
     colorBlk: ColorRGBA;
     colorClose: ColorRGBA;
-    constructor(parent: IPresent, presetName: string);
-    init(presetName: string): PaletteConfig | undefined;
+    constructor(parent: IPresent);
+    initConfig(presetName: string): void;
     /** Algorithme d'interpolation (Linéaire ou Sinusoïdal type Inigo Quilez) vers une LUT RGB */
     reCalcGrid(): void;
     /** Compute the RGBA color for a normalized position t [0..1] */

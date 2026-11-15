@@ -52,6 +52,7 @@ export declare class cFract implements IParent {
     onUpdate(origin: UpdateOrigin): void;
     /** Handles the display, as necessary
      */
+    /** @deprecated Use onUpdate */
     render(): void;
     /** Draw overlay with default options
     drawOrbitOverlay(orbit: ComplexPoint[]): void {

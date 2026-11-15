@@ -10,7 +10,7 @@ import { cFract } from "./cFract.js"; // main Object
 import { cTest } from "../analysis/cTest.js";
 // #region CLASS & initApp
 // --- ÉTATS GLOBAUX ---
-var T;
+let T;
 let app;
 class AppDev {
     mandel;
@@ -35,6 +35,7 @@ async function initApp() {
     T.log(T.version(true));
     // Amorce de chaque cFract autonome
     app = new AppDev();
+    window.debugApp = app;
     await app.mandel.initParent();
     if (app.julia) {
         await app.julia.initParent();
@@ -45,9 +46,9 @@ async function initApp() {
         app.palette.init(lut => {
             if (!app)
                 return;
-            app.mandel.cPresent.updatePalette(lut);
+            app.mandel.present.updatePalette(lut);
             if (app.julia) {
-                app.julia.cPresent.updatePalette(lut);
+                app.julia.present.updatePalette(lut);
             }
             T.userInfo(`[Edit] Palette update | calc=${app.mandel.calc.calcCount}`);
         });
@@ -57,7 +58,6 @@ async function initApp() {
     bindClickEvent("btnTest", () => {
         T.autotest();
     });
-    window.debugApp = app.mandel;
 }
 // #region MAIN
 // ---main---

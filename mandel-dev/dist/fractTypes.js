@@ -11,8 +11,10 @@
  */
 // #region Coding
 export const APP_DATA = {
-    PAYLOAD_SIZE: 5, // [iter, smooth_iter, z_re, z_im, distance/escape angle]
-    LUTSIZE: 1024,
+    /** // [iter, smooth_iter, z_re, z_im, distance/escape angle] */
+    PAYLOAD_SIZE: 5,
+    /** Number of colors - lut.length:LUTSIZE*4 */
+    LUTSIZE: 256,
     small_diameter: 10,
     handle_diameter: 20
 };

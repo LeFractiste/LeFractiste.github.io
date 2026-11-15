@@ -9,7 +9,9 @@
  * Accès des sous-classes via IParent et IParams. Eviter les accès profonds !
  */
 export declare const APP_DATA: {
+    /** // [iter, smooth_iter, z_re, z_im, distance/escape angle] */
     PAYLOAD_SIZE: number;
+    /** Number of colors - lut.length:LUTSIZE*4 */
     LUTSIZE: number;
     small_diameter: number;
     handle_diameter: number;
@@ -23,7 +25,9 @@ export interface AppVersionInfo {
 export type ErrorLevel = "OK" | "WARN" | "ERROR" | "STOP";
 export type LogLevel = "ALL" | "NOTRACE" | "NOLOG" | "NOWARN";
 export interface ILogger {
-    logLevel: LogLevel;
+    statusEl: HTMLElement;
+    userInfo(shortMsg: string): void;
+    log(consoleMsg: string): void;
 }
 export interface ITaskTrack {
     id: string;
@@ -83,7 +87,7 @@ export interface IParent {
     params: IParams;
     calc: ICalc;
     canvas: HTMLCanvasElement;
-    T: ITestableClass<HTMLElement>;
+    T: ILogger;
     ctx: CanvasRenderingContext2D;
     present: IPresent;
     cDeep: ComplexPoint;
@@ -103,10 +107,7 @@ export interface IPersistable {
     deserialize(json: string): void;
 }
 export interface ITestableClass<HTMLElement> {
-    statusEl: HTMLElement;
     autotest(): boolean;
-    userInfo(shortMsg: string): void;
-    log(consoleMsg: string): void;
 }
 export interface ITestableGrid<Index, Out> {
     autoTest?(): boolean;
@@ -219,12 +220,14 @@ export interface IPresent {
     lut: Uint8Array;
     palette: IPalette;
     config: PresentConfig;
+    initPalette(paletteName?: string): void;
     updatePalette(lookUpTable: Uint8Array): void;
     reCalcGrid(wasmFloatBuffer: Float32Array, maxIter?: number): void;
     calcAt(iter: number, pixDist: number, iterMax: number): ColorRGBA;
     getAt(pix: PixelPoint): ColorRGBA;
 }
 export interface PresentConfig {
+    paletteName: string;
     pixelsClose: number;
     cycles: number;
     phase: number;
@@ -290,6 +293,7 @@ export interface PaletteConfig {
 export interface IPalette extends ITestableGrid<number, ColorRGBA> {
     config?: PaletteConfig;
     calcAt(index: number): any;
+    initConfig(presetName: string): void;
 }
 export interface IControlPoint extends PointerEventCallbacks {
     colorStr: string;

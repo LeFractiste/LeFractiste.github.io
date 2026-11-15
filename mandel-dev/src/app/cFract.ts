@@ -84,10 +84,12 @@ export class cFract implements IParent {
     this.canvas = document.getElementById(canvasId) as HTMLCanvasElement;
     if (!this.canvas) throw new Error(`Canvas #${canvasId} introuvable`);
     this.ctx = this.canvas.getContext("2d")!;
+    // Crée params en premier! car appelé par present et calc! - pourquoi private?
+    this._params = new cFractParams(type, this);
+
     // Crée cImage / pres
     this.present = new cPresent(this as IParent); //passer canvas et déléguer DrawOverlay ?
-    // Crée params - pourquoi private?
-    this._params = new cFractParams(type, this);
+
     // Crée calc - sans calcul
     this.calc = new cFractCalc(this);
     this.draw = new cFractDraw(this);
@@ -99,7 +101,9 @@ export class cFract implements IParent {
   // Launch the objet: calc, render, palette and events
   async initParent(paletteLut?: Uint8Array): Promise<void> {
     // initialiser tout sauf calc
+    // present and palette
     if (paletteLut) this.present.updatePalette(paletteLut);
+    else this.present.initPalette();
     // Last step: calc & rust & calcul up to render (point dur !)
     await this.calc.initCalc();
     this.T.userInfo("Initialized");
@@ -187,6 +191,7 @@ export class cFract implements IParent {
   }
   /** Handles the display, as necessary
    */
+  /** @deprecated Use onUpdate */
   render(): void {
     // console.trace("cFract.render");
     // recomputes if necessary (dirty) and possible (busy)
@@ -236,7 +241,7 @@ export class cFract implements IParent {
     }
     // msg += ` | dia=${cFP.dia.toExponential(1)}`;
     // msg += ` | calc: ${cF.calc.calcCount}`;
-    if (msg) msg += " | " + msg2;
+    if (msg2) msg += " | " + msg2;
     // Display to cFract status:
     this.T.userInfo(msg);
     // Display to App status:

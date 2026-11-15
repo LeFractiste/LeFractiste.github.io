@@ -1,9 +1,9 @@
-import { ITestableClass } from "../fractTypes.js";
+import { ITestableClass, ILogger } from "../fractTypes.js";
 /** Lightweight VBA-inspired Trace/Debug helper V0.2 - shared instance is "T"
  * @todo 1: trace sert à passer la stack d'appel, ainsi par défaut, erreur sait quelle est la source (en VBA). En js, on peut faire mieux peut-être?
  * @todo 1: Il faut tout passer par T.log pour avoir la possibilité de balancer l'info sur console ou un fichier
  */
-export declare class cTest implements ITestableClass<HTMLElement> {
+export declare class cTest implements ILogger, ITestableClass<HTMLElement> {
     statusEl: HTMLElement;
     traceIsOn: boolean;
     private errorLevel;

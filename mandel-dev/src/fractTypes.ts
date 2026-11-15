@@ -14,8 +14,10 @@
 // #region Coding
 
 export const APP_DATA = {
-  PAYLOAD_SIZE: 5, // [iter, smooth_iter, z_re, z_im, distance/escape angle]
-  LUTSIZE: 1024,
+  /** // [iter, smooth_iter, z_re, z_im, distance/escape angle] */
+  PAYLOAD_SIZE: 5,
+  /** Number of colors - lut.length:LUTSIZE*4 */
+  LUTSIZE: 256,
   small_diameter: 10,
   handle_diameter: 20
 };
@@ -34,7 +36,9 @@ export type ErrorLevel = "OK" | "WARN" | "ERROR" | "STOP";
 export type LogLevel = "ALL" | "NOTRACE" | "NOLOG" | "NOWARN";
 // ILogger
 export interface ILogger {
-  logLevel: LogLevel;
+  statusEl: HTMLElement;
+  userInfo(shortMsg: string): void;
+  log(consoleMsg: string): void;
 }
 
 // Pour suivi local (Todo / Done) spécifique à la branche courante
@@ -116,7 +120,7 @@ export interface IParent {
   params: IParams;
   calc: ICalc;
   canvas: HTMLCanvasElement;
-  T: ITestableClass<HTMLElement>;
+  T: ILogger; // partial access
   ctx: CanvasRenderingContext2D;
   present: IPresent;
   cDeep: ComplexPoint; // point of interest
@@ -145,10 +149,7 @@ export interface IPersistable {
 // #region test
 // Ability fora class to send data to console or UX
 export interface ITestableClass<HTMLElement> {
-  statusEl: HTMLElement;
   autotest(): boolean;
-  userInfo(shortMsg: string): void;
-  log(consoleMsg: string): void;
 }
 
 // Interface globale pour composant testable (image, calc, wasmBuffer, palette)
@@ -299,6 +300,7 @@ export interface IPresent {
   lut: Uint8Array;
   palette: IPalette;
   config: PresentConfig;
+  initPalette(paletteName?: string): void;
   updatePalette(lookUpTable: Uint8Array): void;
   reCalcGrid(wasmFloatBuffer: Float32Array, maxIter?: number): void;
   calcAt(iter: number, pixDist: number, iterMax: number): ColorRGBA;
@@ -306,6 +308,7 @@ export interface IPresent {
 }
 
 export interface PresentConfig {
+  paletteName: string;
   pixelsClose: number;
   cycles: number; // Nombre de répétitions de la palette sur l'échelle d'itérations
   phase: number; // Décalage de phase global
@@ -393,6 +396,7 @@ export interface IPalette extends ITestableGrid<number, ColorRGBA> {
   // lut: parent.lut
   config?: PaletteConfig; // editable
   calcAt(index: number);
+  initConfig(presetName: string): void;
 }
 
 // Control point : moving along a closed line for ColorNode HTMLInputElement
