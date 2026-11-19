@@ -310,15 +310,24 @@ switch (expr) {
     console.log(`Sorry, we are out of ${expr}.`);
 }
 
-// #region canvas overlay
-/** HTML
- * <div class="fractal-wrapper" style="position: relative; display: inline-block;">
-  <!-- Le canvas principal du moteur de fractale -->
-  <canvas id="mandelCanvas" width="800" height="600"></canvas>
-  <!-- Le canvas overlay transparent par-dessus -->
-  <canvas id="overlayCanvas" width="800" height="600" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
-</div>
- */
+// #region HTML
+const HTML_palette = `
+    <div style="background: #222; padding: 10px; border-radius: 6px; font-family: sans-serif; font-size: 12px; color: #fff;">
+        <canvas id="palettePreview" width="256" height="5" style="width: 100%; border: 1px solid #555; border-radius: 3px;"></canvas>
+        <div style="display: flex; gap: 10px; margin-top: 8px;">
+            <label>Cycles H: <input type="range" id="palCyclesH" min="0" max="10" step="0.1" value="1"></label>
+            <label>Phase: <input type="range" id="palPhaseH" min="0" max="6.28" step="0.1" value="0"></label>
+        </div>
+    </div>
+        `;
+const HTML_overlay = `
+  <div class="fractal-wrapper" style="position: relative; display: inline-block;">
+    <!-- Le canvas principal du moteur de fractale -->
+    <canvas id="mandelCanvas" width="800" height="600"></canvas>
+    <!-- Le canvas overlay transparent par-dessus -->
+    <canvas id="overlayCanvas" width="800" height="600" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+</div>`
+
 /**
  * Le rôle crucial de pointer-events: none
  * Si tu ajoutes pointer-events: none; en CSS sur l'overlay, tous les clics et mouvements de souris traversent l'overlay

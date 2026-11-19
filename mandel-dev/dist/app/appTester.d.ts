@@ -1,4 +1,4 @@
-export type TestableFun<In, Out> = (input: In) => Out;
+export {};
 /** disconnected
 
 // Basic test function (T.eq(in, out, msg)  or T.test(in, chk, msg) )

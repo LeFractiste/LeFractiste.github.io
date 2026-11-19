@@ -105,6 +105,7 @@ export interface IPersistable {
     serialize(): string;
     deserialize(json: string): void;
 }
+export type TestableFun<In, Out> = (input: In) => Out;
 export interface ITestableClass {
     autotest(): boolean;
 }
@@ -228,6 +229,7 @@ export interface IPresent {
 }
 export interface PresentConfig {
     paletteName: string;
+    distCorrection: number;
     pixelsClose: number;
     cycles: number;
     phase: number;

@@ -40,7 +40,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
   config: PresentConfig;
   // colors LookUp Table
   public lut: Uint8Array;
-  private pixelsCloseDist: number; //for calcAt
+  private pixelsBlkDist: number; //for calcAt: to extend colorBlk
+  private pixelsCloseDist: number; //for calcAt: limit for colorClose
 
   constructor(parent: IParent) {
     this.parent = parent;
@@ -49,8 +50,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
     this.imageBuffer = new ImageData(this.width, this.height);
     this.config = {
       paletteName: "default",
-      // lutsize: fixed
-      pixelsClose: 10,
+      distCorrection: 0.1, //0.05
+      pixelsClose: 2,
       // frequency: 1.0; // Fréquence globale des ondes de couleur
       cycles: 4,
       phase: 0
@@ -59,7 +60,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
     this.lut = new Uint8Array(LUTSIZE * 4);
     // Initialize la LUT
     this.palette = new cPalette(this);
-    this.pixelsCloseDist = this.config.pixelsClose * this.parent.params.getPixelSize();
+    this.pixelsBlkDist = this.parent.params.getPixelSize() * this.config.distCorrection;
+    this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
   }
 
   // Initialisation complémentaire
@@ -103,6 +105,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
    */
   reCalcGrid(wasmFloatBuffer: Float32Array, iterMax = this.parent.params.iterMax): void {
     const pixels = this.imageBuffer.data;
+    this.pixelsBlkDist = this.parent.params.getPixelSize();
+    this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
     const lutSize = this.lut.length / 4;
     for (let pixIndex = 0; pixIndex < this.width * this.height; pixIndex++) {
       const payloadIdx = pixIndex * PAYLOAD_SIZE;
@@ -124,18 +128,17 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
       // Intérieur de l'ensemble : NOIR OPAQUE
       return this.palette.colorBlk;
     // close
-    if (dist < this.pixelsCloseDist) return this.palette.colorClose;
-    {
-      // Extérieur : Mappage sur la LUT via le modulo
-      const lutIdx = Math.floor(iter % LUTSIZE) * 4;
-      return {
-        r: this.lut[lutIdx],
-        g: this.lut[lutIdx + 1],
-        b: this.lut[lutIdx + 2],
-        a: 255
-      };
-    } // no onUpdate !
-  }
+    if (dist < this.pixelsCloseDist)
+      return dist > this.pixelsBlkDist ? this.palette.colorClose : this.palette.colorBlk;
+    // Extérieur : Mappage sur la LUT via le modulo
+    const lutIdx = Math.floor(iter % LUTSIZE) * 4;
+    return {
+      r: this.lut[lutIdx],
+      g: this.lut[lutIdx + 1],
+      b: this.lut[lutIdx + 2],
+      a: 255
+    };
+  } // no onUpdate !
 
   /** Rendu de la matrice de distances DEM @deprecated  */
   distToImage(demMatrix: number[][], ctx: CanvasRenderingContext2D): ImageData {

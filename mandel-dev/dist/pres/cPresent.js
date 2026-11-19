@@ -27,7 +27,8 @@ export class cPresent {
     config;
     // colors LookUp Table
     lut;
-    pixelsCloseDist; //for calcAt
+    pixelsBlkDist; //for calcAt: to extend colorBlk
+    pixelsCloseDist; //for calcAt: limit for colorClose
     constructor(parent) {
         this.parent = parent;
         this.width = parent.canvas.width;
@@ -35,8 +36,8 @@ export class cPresent {
         this.imageBuffer = new ImageData(this.width, this.height);
         this.config = {
             paletteName: "default",
-            // lutsize: fixed
-            pixelsClose: 10,
+            distCorrection: 0.1, //0.05
+            pixelsClose: 2,
             // frequency: 1.0; // Fréquence globale des ondes de couleur
             cycles: 4,
             phase: 0
@@ -45,7 +46,8 @@ export class cPresent {
         this.lut = new Uint8Array(LUTSIZE * 4);
         // Initialize la LUT
         this.palette = new cPalette(this);
-        this.pixelsCloseDist = this.config.pixelsClose * this.parent.params.getPixelSize();
+        this.pixelsBlkDist = this.parent.params.getPixelSize() * this.config.distCorrection;
+        this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
     }
     // Initialisation complémentaire
     initPalette(paletteName = "gold") {
@@ -86,6 +88,8 @@ export class cPresent {
      */
     reCalcGrid(wasmFloatBuffer, iterMax = this.parent.params.iterMax) {
         const pixels = this.imageBuffer.data;
+        this.pixelsBlkDist = this.parent.params.getPixelSize();
+        this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
         const lutSize = this.lut.length / 4;
         for (let pixIndex = 0; pixIndex < this.width * this.height; pixIndex++) {
             const payloadIdx = pixIndex * PAYLOAD_SIZE;
@@ -107,18 +111,16 @@ export class cPresent {
             return this.palette.colorBlk;
         // close
         if (dist < this.pixelsCloseDist)
-            return this.palette.colorClose;
-        {
-            // Extérieur : Mappage sur la LUT via le modulo
-            const lutIdx = Math.floor(iter % LUTSIZE) * 4;
-            return {
-                r: this.lut[lutIdx],
-                g: this.lut[lutIdx + 1],
-                b: this.lut[lutIdx + 2],
-                a: 255
-            };
-        } // no onUpdate !
-    }
+            return dist > this.pixelsBlkDist ? this.palette.colorClose : this.palette.colorBlk;
+        // Extérieur : Mappage sur la LUT via le modulo
+        const lutIdx = Math.floor(iter % LUTSIZE) * 4;
+        return {
+            r: this.lut[lutIdx],
+            g: this.lut[lutIdx + 1],
+            b: this.lut[lutIdx + 2],
+            a: 255
+        };
+    } // no onUpdate !
     /** Rendu de la matrice de distances DEM @deprecated  */
     distToImage(demMatrix, ctx) {
         const H = demMatrix.length;

@@ -24,6 +24,7 @@ export declare class cPresent implements IPresent, ITestableGrid<PixelPoint, Col
     palette: cPalette;
     config: PresentConfig;
     lut: Uint8Array;
+    private pixelsBlkDist;
     private pixelsCloseDist;
     constructor(parent: IParent);
     initPalette(paletteName?: string): void;

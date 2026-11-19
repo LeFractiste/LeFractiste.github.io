@@ -146,6 +146,10 @@ export interface IPersistable {
 }
 
 // #region test
+
+// Interface testable, to be implemented by classes
+export type TestableFun<In, Out> = (input: In) => Out;
+
 // Ability fora class to send data to console or UX
 export interface ITestableClass {
   autotest(): boolean;
@@ -310,6 +314,7 @@ export interface IPresent {
 
 export interface PresentConfig {
   paletteName: string;
+  distCorrection: number; // correction to dist from DEM estimator
   pixelsClose: number;
   cycles: number; // Nombre de répétitions de la palette sur l'échelle d'itérations
   phase: number; // Décalage de phase global

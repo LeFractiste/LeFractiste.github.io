@@ -4,9 +4,6 @@
 
 import { ComplexPoint, PixelPoint, ErrorLevel } from "../fractTypes.js";
 
-// Interface testable, to be implemented by classes
-export type TestableFun<In, Out> = (input: In) => Out;
-
 /** disconnected
 
 // Basic test function (T.eq(in, out, msg)  or T.test(in, chk, msg) )
