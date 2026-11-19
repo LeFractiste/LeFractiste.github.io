@@ -37,6 +37,10 @@ class AppDev {
     // Done
     T.userInfo("Loaded");
   }
+  autotest(): boolean {
+    const result: boolean = this.mandel.autotest();
+    return result;
+  }
 }
 
 // --- INITIALISATION DU MOTEUR & DE L'APPLICATION ---
@@ -56,7 +60,7 @@ async function initApp() {
   }
   // Start palette callback
   if (app.palette) {
-    app.palette.init(lut => {
+    app.palette.initCallback(lut => {
       if (!app) return;
       app.mandel.present.updatePalette(lut);
       if (app.julia) {
@@ -68,7 +72,10 @@ async function initApp() {
   T.userInfo("Ready for zoom !");
   // bouton Test
   bindClickEvent("btnTest", () => {
-    T.autotest();
+    const result = app.autotest();
+    const msg = `Logging data: ${result ? "On" : "Off"}`;
+    console.log(msg);
+    T.userInfo(msg);
   });
 }
 

@@ -21,6 +21,22 @@ export function hexToRGBA(hex: string): ColorRGBA {
   return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255, a: 255 };
 }
 
+function byteToHex(value: number): string {
+  const clamped = Math.max(0, Math.min(255, Math.round(value)));
+  return clamped.toString(16).padStart(2, "0");
+}
+
+export function colorRGBAtoHex(c: ColorRGBA): string {
+  const r = byteToHex(c.r);
+  const g = byteToHex(c.g);
+  const b = byteToHex(c.b);
+  const alpha = Math.max(0, Math.min(255, Math.round(c.a)));
+  if (alpha === 255) {
+    return `#${r}${g}${b}`;
+  }
+  return `#${r}${g}${b}${byteToHex(alpha)}`;
+}
+
 /** Color helper: conversion hex string to rgb @todo 0: colorHandler.ts */
 export function hexToRgb(hex: string): [number, number, number] {
   let cleanHex = hex.replace("#", "");

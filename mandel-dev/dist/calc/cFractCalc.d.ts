@@ -1,30 +1,29 @@
-import { ComplexPoint, PixelPoint, IParent, ICalc, ITestableGrid } from "../fractTypes.js";
+import { ComplexPoint, PixelPoint, IParent, CalcMode, ICalc, CalcOut } from "../fractTypes.js";
 /** cFractCalc: Expose compute algorithms and Wasm bridge */
-export declare class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
+export declare class cFractCalc implements ICalc {
     private parent;
     private options;
     private isBusy;
     autoCalc: boolean;
     calcCount: number;
+    mode: CalcMode;
     private wasmEngine;
     private wasmMemory;
     private _calcBuffer;
-    private iterBuffer;
-    private Z0buffer;
-    private ZNdataBuffer;
     constructor(parent: IParent);
-    initCalc(): Promise<void>;
-    /** Computation mode: // 'DEM', 'DIRECT', etc. */
-    setCalcMode(mode: string): void;
+    initEngine(): Promise<void>;
     get wasmActive(): boolean;
     get calcBuffer(): Float32Array;
+    get RustCalcMode(): number;
+    /** Try set calcMode, return true if changed */
+    trySetCalcMode(mode: CalcMode): boolean;
     /** Calcul d'orbite z(n+1):= z^2 + c
      * @todo 2: déléguer iter au Wasm */
     calcIter(z0: ComplexPoint, maxIter?: number): number;
-    getAt(pt: PixelPoint): number;
+    getAt(pt: PixelPoint): CalcOut;
     reCalcGrid(): void;
     /** Fallback du calcul : lent...
-     * pas optimisé pour mandel ou julia, ni zx*zx, ni DEM
+     * pas optimisé pour mandel ou julia, ni zx*zx, pas de DEM (trySetCalcMode=DIRECT)
      */
     private calcFull_Direct_FallBack;
     computeWasmPayload(): void;

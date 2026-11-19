@@ -33,9 +33,10 @@ import { cFractParams } from "../calc/cFractParams.js";
 import { cFractDraw } from "../pres/fractDraw.js"; //virer
 import { cUtils } from "../calc/utils.js";
 import { PointerRouter } from "../app/inputRouter.js";
-import { cTest } from "../analysis/cTest.js";
+import { SimpleLogger } from "../analysis/cTest.js";
+import { colorRGBAtoHex } from "../pres/presHelper.js";
 // #region CFRACT
-export class cFract {
+export class cFract extends SimpleLogger {
     canvas;
     ctx;
     present;
@@ -43,7 +44,7 @@ export class cFract {
     calc;
     draw; /** @todo 1: deplacer */
     inputRouter;
-    T;
+    testMode = false;
     //Calc variables: //todo 2: envoyer des variables dans calc ? StateMachine ici
     //public statusId: string;
     resetEl;
@@ -61,8 +62,8 @@ export class cFract {
         const statusEl = document.getElementById(statusId);
         if (!statusEl)
             debugger;
-        this.T = new cTest(statusEl);
-        this.T.userInfo("Loading...");
+        super(statusEl);
+        super.userInfo("Loading...");
         this.resetEl = document.getElementById(resetId);
         if (!this.resetEl)
             throw new Error(`Button #${resetId} introuvable`);
@@ -89,12 +90,19 @@ export class cFract {
         else
             this.present.initPalette();
         // Last step: calc & rust & calcul up to render (point dur !)
-        await this.calc.initCalc();
-        this.T.userInfo("Initialized");
+        await this.calc.initEngine();
+        super.userInfo("Initialized");
         this.render();
         // Initialisation des événements
         const cb = this.genCbEvents();
         this.inputRouter.bindDOMEvents(cb, this.resetEl);
+    }
+    // Test
+    autotest() {
+        // Toggle testMode, for test point on Hoover
+        this.testMode = !this.testMode;
+        const result = this.testMode;
+        return result;
     }
     // #region Events-UX
     // Câblage des PointerEventCallbacks
@@ -103,13 +111,18 @@ export class cFract {
             // SURVOL (HOVER) : Met à jour le statut avec les coordonnées complexes sous la souris
             onHover: (px) => {
                 this.cDeep = this._params.pix2c(px);
-                // Logique spécifique
+                // Logique spécifique: requires render
                 this.orbit = this.calc.calcOrbit(this.cDeep); // debugger d'abord !
                 if (this.lockedJulia) {
                     this.lockedJulia.orbit = this.orbit; /** @todo 0: retest this ! */
                 }
-                const testIter = this.calc.getAt(px);
-                const testRgba = this.present.getAt(px);
+                if (this.testMode) {
+                    const testIter = this.calc.getAt(px);
+                    const testRgba = this.present.getAt(px);
+                    const colIter = this.present.calcAt(testIter.iter, testIter.dist, this._params.iterMax);
+                    const msg = `iter: ${testIter.iter}, dist:${testIter.dist} rgb=${colorRGBAtoHex(testRgba)}->${colorRGBAtoHex(colIter)}`;
+                    console.log(msg);
+                }
                 this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
                 this.render();
             },
@@ -227,9 +240,7 @@ export class cFract {
         if (msg2)
             msg += " | " + msg2;
         // Display to cFract status:
-        this.T.userInfo(msg);
-        // Display to App status:
-        // T.userInfo(msg);
+        this.userInfo(msg);
     }
 }
 // #end region

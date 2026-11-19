@@ -52,7 +52,7 @@ export class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     this.renderUI(); // gradientUI included
     this.isDirty();
   }
-  public init(onChange: PalCallback) {
+  public initCallback(onChange: PalCallback) {
     this.onChange = onChange;
     this.onChange(this.lut); /** @todo: initialiser depuis la mémoire */
   }

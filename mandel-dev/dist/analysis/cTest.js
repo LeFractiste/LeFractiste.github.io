@@ -1,5 +1,18 @@
 // infrastructure & test module - copyright LeFractiste 2026
 import { APP_VERSION } from "../app/version.js";
+("Report the userInfo to statusEl (in constructor), has autoTest and can have testMode");
+export class SimpleLogger {
+    statusEl;
+    constructor(statusEl) {
+        this.statusEl = statusEl;
+    }
+    userInfo(shortMsg) {
+        this.statusEl.innerText = shortMsg;
+    }
+    log(consoleMsg) {
+        console.log(consoleMsg);
+    }
+}
 /** Lightweight VBA-inspired Trace/Debug helper V0.2 - shared instance is "T"
  * @todo 1: trace sert à passer la stack d'appel, ainsi par défaut, erreur sait quelle est la source (en VBA). En js, on peut faire mieux peut-être?
  * @todo 1: Il faut tout passer par T.log pour avoir la possibilité de balancer l'info sur console ou un fichier

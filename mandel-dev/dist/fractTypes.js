@@ -11,9 +11,9 @@
  */
 // #region Coding
 export const APP_DATA = {
-    /** // [iter, smooth_iter, z_re, z_im, distance/escape angle] */
+    /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
     PAYLOAD_SIZE: 5,
-    /** Number of colors - lut.length:LUTSIZE*4 */
+    /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
     LUTSIZE: 256,
     small_diameter: 10,
     handle_diameter: 20

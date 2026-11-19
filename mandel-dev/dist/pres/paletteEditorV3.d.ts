@@ -27,7 +27,7 @@ export declare class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     private selectedNodeId;
     onChange: PalCallback | null;
     constructor(containerId: string);
-    init(onChange: PalCallback): void;
+    initCallback(onChange: PalCallback): void;
     private isDirty;
     serialize(): string;
     deserialize(json: string): void;

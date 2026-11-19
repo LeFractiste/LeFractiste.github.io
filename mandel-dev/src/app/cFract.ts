@@ -38,12 +38,14 @@ import { cFractParams } from "../calc/cFractParams.js";
 import { cFractDraw } from "../pres/fractDraw.js"; //virer
 import { cUtils } from "../calc/utils.js";
 import { PointerRouter } from "../app/inputRouter.js";
-import { cTest } from "../analysis/cTest.js";
+import { SimpleLogger } from "../analysis/cTest.js";
+import { colorRGBAtoHex } from "../pres/presHelper.js";
 import {
   ComplexPoint,
   PixelPoint,
   IParent,
   IParams,
+  CalcOut,
   ColorRGBA,
   IPointerRouter,
   PointerEventCallbacks,
@@ -51,7 +53,7 @@ import {
 } from "../fractTypes.js";
 
 // #region CFRACT
-export class cFract implements IParent {
+export class cFract extends SimpleLogger implements IParent {
   public canvas: HTMLCanvasElement;
   public ctx: CanvasRenderingContext2D;
   public present: cPresent;
@@ -59,7 +61,7 @@ export class cFract implements IParent {
   public calc: cFractCalc;
   public draw: cFractDraw; /** @todo 1: deplacer */
   public inputRouter: IPointerRouter;
-  public T: cTest;
+  public testMode: boolean = false;
   //Calc variables: //todo 2: envoyer des variables dans calc ? StateMachine ici
   //public statusId: string;
   private resetEl: HTMLElement;
@@ -77,8 +79,8 @@ export class cFract implements IParent {
     statusEl: HTMLElement;
     const statusEl = document.getElementById(statusId) as HTMLElement;
     if (!statusEl) debugger;
-    this.T = new cTest(statusEl);
-    this.T.userInfo("Loading...");
+    super(statusEl);
+    super.userInfo("Loading...");
     this.resetEl = document.getElementById(resetId) as HTMLElement;
     if (!this.resetEl) throw new Error(`Button #${resetId} introuvable`);
     this.canvas = document.getElementById(canvasId) as HTMLCanvasElement;
@@ -91,8 +93,8 @@ export class cFract implements IParent {
     this.present = new cPresent(this as IParent); //passer canvas et déléguer DrawOverlay ?
 
     // Crée calc - sans calcul
-    this.calc = new cFractCalc(this);
-    this.draw = new cFractDraw(this);
+    this.calc = new cFractCalc(this as IParent);
+    this.draw = new cFractDraw(this as IParent);
     this.inputRouter = new PointerRouter(this.canvas);
   }
 
@@ -105,12 +107,19 @@ export class cFract implements IParent {
     if (paletteLut) this.present.updatePalette(paletteLut);
     else this.present.initPalette();
     // Last step: calc & rust & calcul up to render (point dur !)
-    await this.calc.initCalc();
-    this.T.userInfo("Initialized");
+    await this.calc.initEngine();
+    super.userInfo("Initialized");
     this.render();
     // Initialisation des événements
     const cb = this.genCbEvents();
     this.inputRouter.bindDOMEvents(cb, this.resetEl);
+  }
+  // Test
+  autotest(): boolean {
+    // Toggle testMode, for test point on Hoover
+    this.testMode = !this.testMode;
+    const result: boolean = this.testMode;
+    return result;
   }
 
   // #region Events-UX
@@ -120,13 +129,22 @@ export class cFract implements IParent {
       // SURVOL (HOVER) : Met à jour le statut avec les coordonnées complexes sous la souris
       onHover: (px: PixelPoint) => {
         this.cDeep = this._params.pix2c(px);
-        // Logique spécifique
+        // Logique spécifique: requires render
         this.orbit = this.calc.calcOrbit(this.cDeep); // debugger d'abord !
         if (this.lockedJulia) {
           this.lockedJulia.orbit = this.orbit; /** @todo 0: retest this ! */
         }
-        const testIter: number = this.calc.getAt(px);
-        const testRgba: ColorRGBA = this.present.getAt(px);
+        if (this.testMode) {
+          const testIter: CalcOut = this.calc.getAt(px);
+          const testRgba: ColorRGBA = this.present.getAt(px);
+          const colIter: ColorRGBA = this.present.calcAt(
+            testIter.iter,
+            testIter.dist,
+            this._params.iterMax
+          );
+          const msg = `iter: ${testIter.iter}, dist:${testIter.dist} rgb=${colorRGBAtoHex(testRgba)}->${colorRGBAtoHex(colIter)}`;
+          console.log(msg);
+        }
         this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
         this.render();
       },
@@ -243,31 +261,9 @@ export class cFract implements IParent {
     // msg += ` | calc: ${cF.calc.calcCount}`;
     if (msg2) msg += " | " + msg2;
     // Display to cFract status:
-    this.T.userInfo(msg);
-    // Display to App status:
-    // T.userInfo(msg);
+    this.userInfo(msg);
   }
-
   // #region OLD_STUFF
-
-  /** updateStatusBar(c: ComplexPoint, px: number, py: number): void {
-    const status = document.getElementById(this.statusId);
-    if (!status) return;
-
-    let msg = `${cUtils.complexToString(c)} | counter: ${this.calc.calcCount}`;
-    /** if (this._params.typeName === "JULIA") {
-      msg += ` | JULIA: ${cUtils.complexToString(this._params.juliaC)}`;
-    } 
-    msg += ` | px=${Math.floor(px)} py=${Math.floor(py)}`;
-    status.textContent = msg;
-  }
-
-  //classConsole(msg: string): void {
-    const status = document.getElementById(this.statusId);
-    if (status) {
-      status.textContent = `[INFO] ${msg}`;
-    }
-  } /**/
 
   /** Creation d'objet standard : à revoir
   static newMandelbrot(): cFractParams {

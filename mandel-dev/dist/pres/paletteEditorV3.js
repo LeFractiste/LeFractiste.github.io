@@ -42,7 +42,7 @@ export class PaletteEditorV3 {
         this.renderUI(); // gradientUI included
         this.isDirty();
     }
-    init(onChange) {
+    initCallback(onChange) {
         this.onChange = onChange;
         this.onChange(this.lut); /** @todo: initialiser depuis la mémoire */
     }

@@ -5,45 +5,35 @@ import {
   IParent,
   IParams,
   CalcMode,
-  ICalcOptions,
   ICalc,
+  CalcOut,
   ITestableGrid,
-  FractType
+  APP_DATA
 } from "../fractTypes.js";
 import init, { MandelEngine } from "../../pkg/rust_m.js"; //todo 0: initWasm ou InitSync ou __wbg_Init ? Pq sans {}
-
-// #region interfaces
-
-// Outputs from DirectIter or DEM for possibility to continue computing
-type IterData = {
-  iter: number; //integer or liearized
-  ZN?: ComplexPoint;
-  dZN?: ComplexPoint;
-  dist?: number;
-};
 
 // #region CalcOptions
 
 /** Helper class - Copy of all cFract.params
  *  required for Wasm-Rust and computing,
  * to allow refactoring by isolation */
-class CalcOptions implements ICalcOptions {
+class CalcOptions {
   isJulia: boolean;
   juliaC_re: number;
   juliaC_im: number;
   resX: number; // different for Rust in case of fast zoom and QuadTree
   resY: number;
-  mode: CalcMode = "DIRECT";
   center_re: number;
   center_im: number;
   span_re: number;
   span_im: number;
   iterMax: number;
   r2max: number;
-  readonly PAYLOAD_SIZE = 5;
+  rustMode: number;
+  readonly PAYLOAD_SIZE = APP_DATA.PAYLOAD_SIZE;
 
   /** Constructor: attendue par les fonctions de Wasm-Rust */
-  constructor(params: IParams, canvas: HTMLCanvasElement) {
+  constructor(params: IParams, canvas: HTMLCanvasElement, mode: number) {
     this.isJulia = params.isJulia; // not fast but ok
     this.juliaC_re = params.juliaC.re;
     this.juliaC_im = params.juliaC.im;
@@ -55,49 +45,48 @@ class CalcOptions implements ICalcOptions {
     this.span_im = params.span.im;
     this.iterMax = params.iterMax;
     this.r2max = params.r2Max;
+    this.rustMode = mode;
   }
   get payloadLen(): number {
     return this.resX * this.resY * this.PAYLOAD_SIZE;
-  }
-  // helper temporaire de refactorisation
-  get calcMode(): number {
-    return this.mode === "DIRECT" ? 0 : this.mode === "DEM" ? 1 : 99;
   }
 }
 
 // #region cFractCalc
 
 /** cFractCalc: Expose compute algorithms and Wasm bridge */
-export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
+export class cFractCalc implements ICalc {
   private parent: IParent;
   private options: CalcOptions;
   private isBusy: boolean = false;
   public autoCalc: boolean;
   public calcCount: number = 0;
+  // helper temporaire de refactorisation
+  public mode: CalcMode;
   private wasmEngine: MandelEngine | null;
   private wasmMemory: WebAssembly.Memory | null;
   private _calcBuffer: Float32Array;
-  private iterBuffer: Uint32Array; //Exposed : iterSmooth to derive a color (<0 for small DEM ?)
-  private Z0buffer: ComplexPoint[] = [];
-  private ZNdataBuffer: IterData[] = [];
+  // private iterBuffer: Uint32Array; //Exposed : iterSmooth to derive a color (<0 for small DEM ?)
+  // private Z0buffer: ComplexPoint[] = [];
   /* cFractCalc : fast constructor - call async initCalc() to complete.
      Rendering: calcFull --> calcBuffer --> cImage --> display */
   constructor(parent: IParent) {
     this.parent = parent;
     // Get all options - do not use anything else, update excepted
-    this.options = new CalcOptions(parent.params, parent.canvas); //exposed
+    this.mode = "DIRECT"; //first try
+    this.options = new CalcOptions(parent.params, parent.canvas, 0); //exposed
     this.autoCalc = true;
     this.calcCount = 0;
     this.wasmEngine = null;
     this.wasmMemory = null;
     this._calcBuffer = new Float32Array(this.options.payloadLen); //shared by Wasm
-    this.iterBuffer = new Uint32Array(this.options.resX * this.options.resY); // juste des Iter(Smooth)
+    //this.iterBuffer = new Uint32Array(this.options.resX * this.options.resY); // juste des Iter(Smooth)
   }
 
   // #region initCalc()
 
   // Launch the wasm module or prepare to compute by script
-  public async initCalc(): Promise<void> {
+  public async initEngine(): Promise<void> {
     //console.trace("cFractCalc.initCalc");
     const op = this.options;
     try {
@@ -108,20 +97,16 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
         // Création d'une vue Float32Array directe sur la mémoire Wasm
         const ptr = this.wasmEngine.buffer_ptr(); // Float32 Wasm
         this._calcBuffer = new Float32Array(this.wasmMemory.buffer, ptr, op.payloadLen);
+        this.trySetCalcMode("DEM");
       } else {
         //this._calcBuffer = new Float32Array(op.payloadLen);
-        this.parent.T.userInfo("Wasm-Rust not initialised");
+        this.parent.userInfo("Wasm-Rust not initialised");
       }
     } catch (e) {
       throw new Error("Error Calc init");
     }
   }
 
-  /** Computation mode: // 'DEM', 'DIRECT', etc. */
-  public setCalcMode(mode: string): void {
-    //this.calcMode = mode; //@todo 2: sécuriser l'interface!
-    //this.makeDirty();
-  }
   // Computation mode: true if wasm ready
   get wasmActive(): boolean {
     return this.wasmMemory !== null && this.wasmEngine !== null;
@@ -129,7 +114,17 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
   // Provides a link to _calcBuffer (readonly)
   get calcBuffer(): Float32Array {
     return this._calcBuffer; //nettoyer le truc
-  } /**/
+  }
+  get RustCalcMode(): number {
+    return this.mode === "DIRECT" ? 0 : this.mode === "DEM" ? 1 : 0;
+  }
+  /** Try set calcMode, return true if changed */
+  trySetCalcMode(mode: CalcMode): boolean {
+    const chkMode: CalcMode = this.wasmActive ? mode : "DIRECT";
+    const oldMode: CalcMode = this.mode;
+    this.mode = chkMode; // updated maybe...
+    return chkMode !== oldMode;
+  }
 
   // #region calcIter
 
@@ -161,13 +156,15 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
     return iter; // todo: return smoothIter ?
   }
   // test point
-  getAt(pt: PixelPoint): number {
+  getAt(pt: PixelPoint): CalcOut {
     const width = this.options.resX;
     const inBounds = pt.x >= 0 && pt.x <= width && pt.y >= 0 && pt.y <= this.options.resY;
-    if (!inBounds) return -1; //error
-    const index = Math.floor(pt.x) + width * Math.floor(pt.y);
+    if (!inBounds) return { iter: -1, dist: 4 }; //error
+    const index =
+      (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE;
     const iter = this._calcBuffer[index];
-    return iter;
+    const dist = this.mode === "DEM" ? this._calcBuffer[index + 4] : 4;
+    return { iter: iter, dist: dist };
   }
 
   // #region calcFull()
@@ -178,14 +175,14 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
     try {
       this.isBusy = true;
       // copy parameters : not dirty!
-      this.options = new CalcOptions(this.parent.params, this.parent.canvas); //exposed
+      this.options = new CalcOptions(
+        this.parent.params,
+        this.parent.canvas,
+        this.RustCalcMode
+      ); //exposed
       this.parent.params.setDirty(false);
       const op = this.options;
 
-      if (op.calcMode >= 99) {
-        throw new Error("Bug 99 calc_mode");
-        return;
-      }
       //computes data and image - use fresh buffer
       if (this.wasmActive) {
         this.computeWasmPayload();
@@ -211,7 +208,7 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
   // #region calcFull_fallBack
 
   /** Fallback du calcul : lent...
-   * pas optimisé pour mandel ou julia, ni zx*zx, ni DEM
+   * pas optimisé pour mandel ou julia, ni zx*zx, pas de DEM (trySetCalcMode=DIRECT)
    */
   private calcFull_Direct_FallBack(): void {
     const op = this.options;
@@ -223,6 +220,7 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
     const centerIm = op.center_im;
     const spanRe = op.span_re;
     const spanIm = op.span_im;
+    const payloadStep = op.PAYLOAD_SIZE;
     const jCx: number | undefined = op.isJulia ? op.juliaC_re : undefined;
     const jCy: number | undefined = op.isJulia ? op.juliaC_im : undefined;
     let idx = 0;
@@ -239,7 +237,8 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
           zx = tmp;
           iter++;
         }
-        this.iterBuffer[idx++] = iter;
+        this._calcBuffer[idx] = iter;
+        idx += payloadStep;
       }
     }
   }
@@ -264,7 +263,7 @@ export class cFractCalc implements ICalc, ITestableGrid<PixelPoint, number> {
       options.span_im,
       options.iterMax,
       options.r2max,
-      options.calcMode
+      options.rustMode
     );
     /* buffer déjà récupéré dans this._buffer
     const rawPtr: number = this.wasmEngine.buffer_ptr(); // Float32 Wasm

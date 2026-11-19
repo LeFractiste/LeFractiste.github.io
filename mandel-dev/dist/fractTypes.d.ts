@@ -9,9 +9,9 @@
  * Accès des sous-classes via IParent et IParams. Eviter les accès profonds !
  */
 export declare const APP_DATA: {
-    /** // [iter, smooth_iter, z_re, z_im, distance/escape angle] */
+    /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
     PAYLOAD_SIZE: number;
-    /** Number of colors - lut.length:LUTSIZE*4 */
+    /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
     LUTSIZE: number;
     small_diameter: number;
     handle_diameter: number;
@@ -83,11 +83,10 @@ export interface IParams extends IViewportParams, IAlgoParams, PointerEventCallb
 /** Interface d'accès minimal au moteur cFract (parent)
  * @todo 1: move functions to params !
  */
-export interface IParent {
+export interface IParent extends ILogger, ITestableClass {
     params: IParams;
     calc: ICalc;
     canvas: HTMLCanvasElement;
-    T: ILogger;
     ctx: CanvasRenderingContext2D;
     present: IPresent;
     cDeep: ComplexPoint;
@@ -106,7 +105,7 @@ export interface IPersistable {
     serialize(): string;
     deserialize(json: string): void;
 }
-export interface ITestableClass<HTMLElement> {
+export interface ITestableClass {
     autotest(): boolean;
 }
 export interface ITestableGrid<Index, Out> {
@@ -114,20 +113,21 @@ export interface ITestableGrid<Index, Out> {
     getAt(index: Index): Out;
     setAt?(index: Index, value: Out): void;
 }
-export interface ICalcOptions {
-    mode: CalcMode;
-    resX: number;
-    resY: number;
-}
-export interface ICalc {
+export interface ICalc extends ITestableGrid<PixelPoint, CalcOut> {
     autoCalc: boolean;
     calcCount: number;
     calcBuffer: Float32Array;
     wasmActive: boolean;
-    initCalc(): void;
+    initEngine(): void;
     calcIter(c: ComplexPoint, IterMax: number): number;
     calcOrbit(c: ComplexPoint, IterMax: number): ComplexPoint[];
     reCalcGrid(): void;
+}
+export interface CalcOut {
+    iter: number;
+    iterSmooth?: number;
+    zN?: ComplexPoint;
+    dist: number;
 }
 /** Types de trajectoires/collections pour adapter le mode de dessin */
 export type TrajectoryType = "extRay" | "orbit" | "minibrots";

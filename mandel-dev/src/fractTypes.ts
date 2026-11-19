@@ -14,9 +14,9 @@
 // #region Coding
 
 export const APP_DATA = {
-  /** // [iter, smooth_iter, z_re, z_im, distance/escape angle] */
+  /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
   PAYLOAD_SIZE: 5,
-  /** Number of colors - lut.length:LUTSIZE*4 */
+  /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
   LUTSIZE: 256,
   small_diameter: 10,
   handle_diameter: 20
@@ -115,12 +115,11 @@ export interface IParams extends IViewportParams, IAlgoParams, PointerEventCallb
 /** Interface d'accès minimal au moteur cFract (parent)
  * @todo 1: move functions to params !
  */
-export interface IParent {
+export interface IParent extends ILogger, ITestableClass {
   // Graphisme
   params: IParams;
   calc: ICalc;
   canvas: HTMLCanvasElement;
-  T: ILogger; // partial access
   ctx: CanvasRenderingContext2D;
   present: IPresent;
   cDeep: ComplexPoint; // point of interest
@@ -148,7 +147,7 @@ export interface IPersistable {
 
 // #region test
 // Ability fora class to send data to console or UX
-export interface ITestableClass<HTMLElement> {
+export interface ITestableClass {
   autotest(): boolean;
 }
 
@@ -160,23 +159,25 @@ export interface ITestableGrid<Index, Out> {
 }
 
 // #region Calc
-// CalcOptions: required to launch cFractCalc
-export interface ICalcOptions {
-  mode: CalcMode;
-  resX: number; // different for Rust in case of fast zoom and QuadTree
-  resY: number;
-}
 
 // ICalc: interface de calcul - cFract à un accès plus grand
-export interface ICalc {
+export interface ICalc extends ITestableGrid<PixelPoint, CalcOut> {
   autoCalc: boolean; // non implementé !
   calcCount: number;
   calcBuffer: Float32Array;
   wasmActive: boolean;
-  initCalc(): void;
+  initEngine(): void;
   calcIter(c: ComplexPoint, IterMax: number): number;
   calcOrbit(c: ComplexPoint, IterMax: number): ComplexPoint[];
   reCalcGrid(): void;
+}
+
+// CalcOut: to read payload data
+export interface CalcOut {
+  iter: number;
+  iterSmooth?: number;
+  zN?: ComplexPoint;
+  dist: number;
 }
 
 // #end region

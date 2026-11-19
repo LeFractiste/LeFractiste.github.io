@@ -64,7 +64,7 @@ export class PointerRouter {
         window.addEventListener("mousemove", e => {
             const pt = this.getCanvasPx(e.clientX, e.clientY);
             // debug !
-            console.log(e.clientX, e.clientY, pt.x, pt.y);
+            //console.log(e.clientX, e.clientY, pt.x, pt.y);
             // teste la sortie de canvas ou pour ignorer l'autre cFract
             const inBounds = pt.x >= 0 &&
                 pt.x <= this.canvasEl.width &&
@@ -147,10 +147,10 @@ export class PointerRouter {
     }
     // #endregion
     // #region helpers
-    // Read pixel, for window-level events
+    // Read pixel, for window-level events - round for rect
     getCanvasPx(clientX, clientY) {
         const rect = this.canvasEl.getBoundingClientRect();
-        return { x: clientX - rect.left, y: clientY - rect.top };
+        return { x: Math.round(clientX - rect.left), y: Math.round(clientY - rect.top) };
     }
 }
 // #endregion

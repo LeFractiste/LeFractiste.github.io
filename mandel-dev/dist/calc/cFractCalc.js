@@ -1,3 +1,5 @@
+// calc/cFractCalc.ts - Algorithmes de calcul & Pont Wasm
+import { APP_DATA } from "../fractTypes.js";
 import init, { MandelEngine } from "../../pkg/rust_m.js"; //todo 0: initWasm ou InitSync ou __wbg_Init ? Pq sans {}
 // #region CalcOptions
 /** Helper class - Copy of all cFract.params
@@ -9,16 +11,16 @@ class CalcOptions {
     juliaC_im;
     resX; // different for Rust in case of fast zoom and QuadTree
     resY;
-    mode = "DIRECT";
     center_re;
     center_im;
     span_re;
     span_im;
     iterMax;
     r2max;
-    PAYLOAD_SIZE = 5;
+    rustMode;
+    PAYLOAD_SIZE = APP_DATA.PAYLOAD_SIZE;
     /** Constructor: attendue par les fonctions de Wasm-Rust */
-    constructor(params, canvas) {
+    constructor(params, canvas, mode) {
         this.isJulia = params.isJulia; // not fast but ok
         this.juliaC_re = params.juliaC.re;
         this.juliaC_im = params.juliaC.im;
@@ -30,13 +32,10 @@ class CalcOptions {
         this.span_im = params.span.im;
         this.iterMax = params.iterMax;
         this.r2max = params.r2Max;
+        this.rustMode = mode;
     }
     get payloadLen() {
         return this.resX * this.resY * this.PAYLOAD_SIZE;
-    }
-    // helper temporaire de refactorisation
-    get calcMode() {
-        return this.mode === "DIRECT" ? 0 : this.mode === "DEM" ? 1 : 99;
     }
 }
 // #region cFractCalc
@@ -47,28 +46,30 @@ export class cFractCalc {
     isBusy = false;
     autoCalc;
     calcCount = 0;
+    // helper temporaire de refactorisation
+    mode;
     wasmEngine;
     wasmMemory;
     _calcBuffer;
-    iterBuffer; //Exposed : iterSmooth to derive a color (<0 for small DEM ?)
-    Z0buffer = [];
-    ZNdataBuffer = [];
+    // private iterBuffer: Uint32Array; //Exposed : iterSmooth to derive a color (<0 for small DEM ?)
+    // private Z0buffer: ComplexPoint[] = [];
     /* cFractCalc : fast constructor - call async initCalc() to complete.
        Rendering: calcFull --> calcBuffer --> cImage --> display */
     constructor(parent) {
         this.parent = parent;
         // Get all options - do not use anything else, update excepted
-        this.options = new CalcOptions(parent.params, parent.canvas); //exposed
+        this.mode = "DIRECT"; //first try
+        this.options = new CalcOptions(parent.params, parent.canvas, 0); //exposed
         this.autoCalc = true;
         this.calcCount = 0;
         this.wasmEngine = null;
         this.wasmMemory = null;
         this._calcBuffer = new Float32Array(this.options.payloadLen); //shared by Wasm
-        this.iterBuffer = new Uint32Array(this.options.resX * this.options.resY); // juste des Iter(Smooth)
+        //this.iterBuffer = new Uint32Array(this.options.resX * this.options.resY); // juste des Iter(Smooth)
     }
     // #region initCalc()
     // Launch the wasm module or prepare to compute by script
-    async initCalc() {
+    async initEngine() {
         //console.trace("cFractCalc.initCalc");
         const op = this.options;
         try {
@@ -79,20 +80,16 @@ export class cFractCalc {
                 // Création d'une vue Float32Array directe sur la mémoire Wasm
                 const ptr = this.wasmEngine.buffer_ptr(); // Float32 Wasm
                 this._calcBuffer = new Float32Array(this.wasmMemory.buffer, ptr, op.payloadLen);
+                this.trySetCalcMode("DEM");
             }
             else {
                 //this._calcBuffer = new Float32Array(op.payloadLen);
-                this.parent.T.userInfo("Wasm-Rust not initialised");
+                this.parent.userInfo("Wasm-Rust not initialised");
             }
         }
         catch (e) {
             throw new Error("Error Calc init");
         }
-    }
-    /** Computation mode: // 'DEM', 'DIRECT', etc. */
-    setCalcMode(mode) {
-        //this.calcMode = mode; //@todo 2: sécuriser l'interface!
-        //this.makeDirty();
     }
     // Computation mode: true if wasm ready
     get wasmActive() {
@@ -101,7 +98,17 @@ export class cFractCalc {
     // Provides a link to _calcBuffer (readonly)
     get calcBuffer() {
         return this._calcBuffer; //nettoyer le truc
-    } /**/
+    }
+    get RustCalcMode() {
+        return this.mode === "DIRECT" ? 0 : this.mode === "DEM" ? 1 : 0;
+    }
+    /** Try set calcMode, return true if changed */
+    trySetCalcMode(mode) {
+        const chkMode = this.wasmActive ? mode : "DIRECT";
+        const oldMode = this.mode;
+        this.mode = chkMode; // updated maybe...
+        return chkMode !== oldMode;
+    }
     // #region calcIter
     /** Calcul d'orbite z(n+1):= z^2 + c
      * @todo 2: déléguer iter au Wasm */
@@ -136,10 +143,11 @@ export class cFractCalc {
         const width = this.options.resX;
         const inBounds = pt.x >= 0 && pt.x <= width && pt.y >= 0 && pt.y <= this.options.resY;
         if (!inBounds)
-            return -1; //error
-        const index = Math.floor(pt.x) + width * Math.floor(pt.y);
+            return { iter: -1, dist: 4 }; //error
+        const index = (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE;
         const iter = this._calcBuffer[index];
-        return iter;
+        const dist = this.mode === "DEM" ? this._calcBuffer[index + 4] : 4;
+        return { iter: iter, dist: dist };
     }
     // #region calcFull()
     // Launch full recomputing based on (dirty) parameters;
@@ -149,13 +157,9 @@ export class cFractCalc {
         try {
             this.isBusy = true;
             // copy parameters : not dirty!
-            this.options = new CalcOptions(this.parent.params, this.parent.canvas); //exposed
+            this.options = new CalcOptions(this.parent.params, this.parent.canvas, this.RustCalcMode); //exposed
             this.parent.params.setDirty(false);
             const op = this.options;
-            if (op.calcMode >= 99) {
-                throw new Error("Bug 99 calc_mode");
-                return;
-            }
             //computes data and image - use fresh buffer
             if (this.wasmActive) {
                 this.computeWasmPayload();
@@ -178,7 +182,7 @@ export class cFractCalc {
     }
     // #region calcFull_fallBack
     /** Fallback du calcul : lent...
-     * pas optimisé pour mandel ou julia, ni zx*zx, ni DEM
+     * pas optimisé pour mandel ou julia, ni zx*zx, pas de DEM (trySetCalcMode=DIRECT)
      */
     calcFull_Direct_FallBack() {
         const op = this.options;
@@ -190,6 +194,7 @@ export class cFractCalc {
         const centerIm = op.center_im;
         const spanRe = op.span_re;
         const spanIm = op.span_im;
+        const payloadStep = op.PAYLOAD_SIZE;
         const jCx = op.isJulia ? op.juliaC_re : undefined;
         const jCy = op.isJulia ? op.juliaC_im : undefined;
         let idx = 0;
@@ -206,7 +211,8 @@ export class cFractCalc {
                     zx = tmp;
                     iter++;
                 }
-                this.iterBuffer[idx++] = iter;
+                this._calcBuffer[idx] = iter;
+                idx += payloadStep;
             }
         }
     }
@@ -219,7 +225,7 @@ export class cFractCalc {
         // Appel direct WebAssembly, qui calcule dans le buffer partagé
         const options = this.options;
         console.log(JSON.stringify(options));
-        this.wasmEngine.compute_generic(options.isJulia, options.juliaC_re, options.juliaC_im, options.center_re, options.center_im, options.span_re, options.span_im, options.iterMax, options.r2max, options.calcMode);
+        this.wasmEngine.compute_generic(options.isJulia, options.juliaC_re, options.juliaC_im, options.center_re, options.center_im, options.span_re, options.span_im, options.iterMax, options.r2max, options.rustMode);
         /* buffer déjà récupéré dans this._buffer
         const rawPtr: number = this.wasmEngine.buffer_ptr(); // Float32 Wasm
         this Float32Array(this.wasmMemory.buffer, rawPtr, this.options.payloadLen); */
