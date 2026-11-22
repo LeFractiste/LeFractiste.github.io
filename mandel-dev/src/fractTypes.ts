@@ -357,7 +357,7 @@ export interface InteractiveHandle {
   onDrag?: (newC: ComplexPoint) => void;
 }
 
-//#region Palette
+// #region Colors
 
 // ColorRGBA, PaletteControlPoint, IPalette - string "#rrggbb": plus facile!
 export interface ColorRGBA {
@@ -366,6 +366,16 @@ export interface ColorRGBA {
   b: number;
   a: number;
 }
+
+/** Représente un nœud (stop) coloré dans l'éditeur de gradient */
+export interface ColorNode {
+  id?: string; // used to create the HTMLElement and identify the active ColorNode
+  position: number; // Position normalisée sur l'échelle globale [0.0 - 1.0]
+  colorHex: string; // Couleur au format hexadécimal (ex: "#ffaa00")
+  transitionTo?: "smooth" | "sine180" | "linear" | "sin90" | "cos90" | "step" | "hidden"; /// Contrôle de la transition
+}
+
+//#region Palette
 
 export type PalCallback = (lut: Uint8Array) => void;
 
@@ -381,14 +391,6 @@ export interface IPalOptions {
   size: number;
 }
 
-/** Représente un nœud (stop) coloré dans l'éditeur de gradient */
-export interface ColorNode {
-  id?: string; // used to create the HTMLElement and identify the active ColorNode
-  position: number; // Position normalisée sur l'échelle globale [0.0 - 1.0]
-  colorHex: string; // Couleur au format hexadécimal (ex: "#ffaa00")
-  transitionTo?: "smooth" | "sine180" | "linear" | "sin90" | "cos90" | "step" | "hidden"; /// Contrôle de la transition
-}
-
 /** Configuration complète de la palette (Hybride Nœuds + Sinusoïdes style Inigo Quilez) */
 export interface PaletteConfig {
   name: string; // Nom de la palette (ex: "gold", "steel", "fire", "autumn", "blues")
@@ -401,7 +403,7 @@ export interface PaletteConfig {
 export interface IPalette extends ITestableGrid<number, ColorRGBA> {
   // lut: parent.lut
   config?: PaletteConfig; // editable
-  calcAt(index: number);
+  calcAt(index: number): ColorRGBA;
   initConfig(presetName: string): void;
 }
 

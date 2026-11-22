@@ -18,26 +18,30 @@
  * @todo 2: ajouter à cFract la possibilité d'injecter lut depuis mandel à Julia.
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
-import { PALETTE_DATA } from "../configData.js";
+import { hexToRgb } from "../pres/presHelper";
 import { AppPersist } from "../app/appPersist.js";
 /** @todo 2: fichiers: après tests, redécouper le code des fichiers presentation */
 /** @todo 1: créer interface IUXclass<parent> new(parent, HTMLElement), init(cb), onChange */
 const LUTSIZE = 256;
+// #region Class
 /** Super editeur de palette ! */
 export class PaletteEditorV3 {
     container; //containerEl
-    config;
+    palette;
+    //private config: PaletteConfig;
     lut = new Uint8Array(LUTSIZE * 4); //public?
     selectedNodeId = null;
     // Événement personnalisé pour notifier les cFract abonnés
     onChange = null;
-    constructor(containerId) {
+    constructor(containerId, palette) {
         const el = document.getElementById(containerId);
         if (!el)
             throw new Error(`Container ${containerId} not found`);
         this.container = el;
-        // Charger le défaut (gold)
-        this.config = JSON.parse(JSON.stringify(PALETTE_DATA["gold"]));
+        // Charger la palette
+        this.palette = palette;
+        if (!palette.config)
+            throw new Error("Not editable palette");
         this.rebuildLUT;
         this.renderUI(); // gradientUI included
         this.isDirty();
@@ -51,13 +55,13 @@ export class PaletteEditorV3 {
         this.rebuildLUT(); /** calls onChange - @todo: move to cImage? */
         this.updateGradientVisual();
     }
+    /** @deprecated use palette.serialize*/
     serialize() {
-        return JSON.stringify(this.config);
+        return "";
     }
-    deserialize(json) {
-        this.config = JSON.parse(json);
-        this.isDirty();
-    }
+    /** @deprecated */
+    deserialize(json) { }
+    // #region RenderUI
     /** Génère le HTML minimaliste de l'éditeur
      *  @todo 1: édition de colorNode.color par popup sur handle voire un pixel de cFract
      *  @todo 2: si édition, travailler sur palette "User" - sauvegarder = ajouter UserI I=1..3 */
@@ -85,6 +89,7 @@ export class PaletteEditorV3 {
         this.bindDOMEvents(); // necessaire: objets recréés !
         this.updateGradientVisual();
     }
+    // #region bindDOMEvents
     // Build main event callbacks
     bindDOMEvents() {
         const select = this.container.querySelector("#palPresetSelect");
@@ -92,18 +97,16 @@ export class PaletteEditorV3 {
         if (select) {
             select.addEventListener("change", e => {
                 const val = e.target.value;
-                if (PALETTE_DATA[val]) {
-                    this.config = JSON.parse(JSON.stringify(PALETTE_DATA[val])); /** @todo 2: refact = déleguer à persist? */
-                    this.isDirty(); // LUT+onChange+gradient
-                }
+                this.palette.initConfig(val);
             });
         }
-        // Save
+        // Button Save
         const saveBtn = this.container.querySelector("#palSaveBtn");
         if (saveBtn) {
             saveBtn.addEventListener("click", () => {
-                AppPersist.savePalette(this.config);
-                alert(`Palette "${this.config.name}" successfully saved locally!`); /** @todo 3: new dev = UX langues! */
+                const config = this.palette.config;
+                AppPersist.savePalette(config);
+                alert(`Palette "${config.name}" successfully saved locally!`); /** @todo 3: new dev = UX langues! */
             });
         }
         /** GradientBar CLICK: add a color node. Removal done from showInspector */
@@ -119,12 +122,14 @@ export class PaletteEditorV3 {
                     position: pos,
                     colorHex: "#888888" /** grey: why? */
                 };
-                this.config.nodes.push(newNode);
-                this.config.nodes.sort((a, b) => a.position - b.position);
+                const config = this.palette.config;
+                config.nodes.push(newNode);
+                config.nodes.sort((a, b) => a.position - b.position);
                 this.isDirty(); // LUT+onchange+gradient
             });
         }
     }
+    // #region updateGradientVisual
     /** Update the gradient bar and draw cursors
      * @todo 1: add the possibility to move left-right the cursor, moving position, keeping color, with isDirty. Delete if dragged up/down. Lock 0+ and 1.
      * @todo 2: add the blackColorNode and closeColor edit option, at 0- position. To comply to interface IPalOptions.
@@ -136,7 +141,7 @@ export class PaletteEditorV3 {
         // Clean old cursors
         bar.querySelectorAll(".node-handle").forEach(el => el.remove());
         // Builds the editor nodes
-        const sortedNodes = [...this.config.nodes].sort((a, b) => a.position - b.position);
+        const sortedNodes = [...this.palette.config.nodes].sort((a, b) => a.position - b.position);
         const cssStops = sortedNodes
             .map(n => `${n.colorHex} ${n.position * 100}%`)
             .join(", ");
@@ -168,6 +173,7 @@ export class PaletteEditorV3 {
             bar.appendChild(handle);
         });
     }
+    // #region showInspector
     showInspector(node) {
         const inspector = this.container.querySelector("#palNodeInspector");
         if (!inspector)
@@ -183,17 +189,19 @@ export class PaletteEditorV3 {
         });
         const delBtn = inspector.querySelector("#nodeDeleteBtn");
         delBtn?.addEventListener("click", () => {
-            if (this.config.nodes.length <= 2) {
+            const config = this.palette.config;
+            if (config.nodes.length <= 2) {
                 /** @todo 1 : pour les noeuds 0.0 et 1.0, isFrozen=true; */
                 alert("A minimum of two nodes is required.");
                 return;
             }
-            this.config.nodes = this.config.nodes.filter(n => n.id !== node.id);
+            config.nodes = config.nodes.filter(n => n.id !== node.id);
             this.selectedNodeId = null;
             inspector.innerHTML = `<span>Node deleted</span>`;
             this.isDirty(); // LUT+onchange+gradient
         });
     }
+    // #region rebuildLUT
     /** Algorithme d'interpolation (Linéaire ou Sinusoïdal type Inigo Quilez) vers une LUT RGB */
     rebuildLUT() {
         for (let i = 0; i < LUTSIZE; i++) {
@@ -209,9 +217,10 @@ export class PaletteEditorV3 {
             this.onChange(this.lut);
         }
     }
-    /** Calcule la couleur RVB pour une position normalisée t [0..1] */
+    // #region reCalcGrid
+    /** Calcule la palette couleur RVB pour une position normalisée t [0..1] */
     reCalcGrid(t) {
-        const nodes = [...this.config.nodes].sort((a, b) => a.position - b.position); /** @todo 0: config doit rester ordonné et gérer sort */
+        const nodes = [...this.palette.config.nodes].sort((a, b) => a.position - b.position); /** @todo 0: config doit rester ordonné et gérer sort */
         if (nodes.length === 0)
             return [0, 0, 0];
         // Trouver les deux nœuds encadrant t
@@ -225,35 +234,18 @@ export class PaletteEditorV3 {
             }
         }
         if (left === right || right.position === left.position) {
-            return this.hexToRgb(left.colorHex);
+            return hexToRgb(left.colorHex);
         }
         // Facteur local d'interpolation entre les deux nœuds
         const localT = (t - left.position) / (right.position - left.position);
         // Interpolation linéaire simple (ou application des ondes sinusoïdales si mode 'sine')
-        const c1 = this.hexToRgb(left.colorHex);
-        const c2 = this.hexToRgb(right.colorHex);
+        const c1 = hexToRgb(left.colorHex);
+        const c2 = hexToRgb(right.colorHex);
         const r = Math.round(c1[0] + (c2[0] - c1[0]) * localT);
         const g = Math.round(c1[1] + (c2[1] - c1[1]) * localT);
         const b = Math.round(c1[2] + (c2[2] - c1[2]) * localT);
         /** @todo 1: Implémenter sine aussi */
         return [r, g, b];
-    }
-    /** Color helper: conversion hex string to rgb @todo 0: colorHandler.ts */
-    hexToRgb(hex) {
-        let cleanHex = hex.replace("#", "");
-        // short colors #111 -> #111111
-        if (cleanHex.length === 3) {
-            cleanHex = cleanHex
-                .split("")
-                .map(c => c + c)
-                .join("");
-        }
-        const num = parseInt(cleanHex, 16);
-        return [
-            (num >> 16) & 255,
-            (num >> 8) & 255,
-            num & 255
-        ]; /** @todo 0: ColorRGBA ou rapide: UInt? */
     }
 }
 //# sourceMappingURL=paletteEditorV3.js.map

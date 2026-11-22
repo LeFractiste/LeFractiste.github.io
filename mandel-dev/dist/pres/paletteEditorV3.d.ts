@@ -18,18 +18,21 @@
  * @todo 2: ajouter à cFract la possibilité d'injecter lut depuis mandel à Julia.
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
+import { cPalette } from "../pres/cPalette";
 import { IPaletteEditor, PalCallback, IPersistable } from "../fractTypes.js";
 /** Super editeur de palette ! */
 export declare class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     container: HTMLElement;
-    private config;
+    private palette;
     lut: Uint8Array;
     private selectedNodeId;
     onChange: PalCallback | null;
-    constructor(containerId: string);
+    constructor(containerId: string, palette: cPalette);
     initCallback(onChange: PalCallback): void;
     private isDirty;
+    /** @deprecated use palette.serialize*/
     serialize(): string;
+    /** @deprecated */
     deserialize(json: string): void;
     /** Génère le HTML minimaliste de l'éditeur
      *  @todo 1: édition de colorNode.color par popup sur handle voire un pixel de cFract
@@ -44,9 +47,7 @@ export declare class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     private showInspector;
     /** Algorithme d'interpolation (Linéaire ou Sinusoïdal type Inigo Quilez) vers une LUT RGB */
     rebuildLUT(): void;
-    /** Calcule la couleur RVB pour une position normalisée t [0..1] */
+    /** Calcule la palette couleur RVB pour une position normalisée t [0..1] */
     reCalcGrid(t: number): [number, number, number];
-    /** Color helper: conversion hex string to rgb @todo 0: colorHandler.ts */
-    private hexToRgb;
 }
 //# sourceMappingURL=paletteEditorV3.d.ts.map

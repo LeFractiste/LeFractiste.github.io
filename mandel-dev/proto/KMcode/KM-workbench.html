@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>KM / IAcode — Workbench</title>
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        margin: 16px;
+        background: #14171c;
+        color: #e6edf3;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      textarea,
+      input,
+      select {
+        width: 100%;
+        box-sizing: border-box;
+        background: #0d1015;
+        color: #e6edf3;
+        border: 1px solid #30363d;
+        border-radius: 6px;
+        padding: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+      }
+      textarea.code {
+        height: 220px;
+      }
+      textarea.out {
+        height: 320px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      .row > * {
+        flex: 1 1 160px;
+      }
+      button {
+        background: #238636;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 14px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.secondary {
+        background: #30363d;
+      }
+      button:hover {
+        opacity: 0.92;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        color: #8b949e;
+        margin-top: 8px;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>KM / IAcode — Pilote de contexte &amp; prompts</h1>
+
+    <div class="grid">
+      <div>
+        <h2>1. Source TypeScript à scanner</h2>
+        <input type="file" id="fileInput" accept=".ts,.tsx,.js" />
+        <label for="sourceArea">Code source (ou coller un extrait / fichier)</label>
+        <textarea id="sourceArea" class="code">
+/** Configuration de palette */
+export interface IPalConfig {
+  cycles: number;
+  colorNear?: string;
+}
+
+export class PaletteEditorV3 {
+  public config: IPalConfig = { cycles: 2, colorNear: "#ffcc00" };
+
+  /** Met à jour la configuration courante */
+  public updateConfig(next: IPalConfig): void {
+    this.config = next;
+  }
+}
+</textarea
+        >
+
+        <div class="row">
+          <div>
+            <label for="symbolInput">Symbole / filtre scanner</label>
+            <input id="symbolInput" value="PaletteEditorV3" />
+          </div>
+          <div>
+            <label for="filterSelect">ScanFilter</label>
+            <select id="filterSelect">
+              <option value="all">all</option>
+              <option value="interface">interface</option>
+              <option value="comment">comment</option>
+              <option value="called">called</option>
+              <option value="props">props</option>
+              <option value="members">members</option>
+            </select>
+          </div>
+          <div>
+            <label for="targetExprInput">Expression cible (impact)</label>
+            <input id="targetExprInput" value="config" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="resolveSymInput">Symbole à résoudre</label>
+            <input id="resolveSymInput" value="PaletteEditorV3" />
+          </div>
+          <div>
+            <label for="resolveModeSelect">ResolveMode</label>
+            <select id="resolveModeSelect">
+              <option value="function">function</option>
+              <option value="comment">comment</option>
+              <option value="none">none</option>
+            </select>
+          </div>
+          <div>
+            <label for="goalKindSelect">Cas GoalPlanner</label>
+            <select id="goalKindSelect">
+              <option value="add_feature">add_feature</option>
+              <option value="create_feature">create_feature</option>
+              <option value="heavy_refactor">heavy_refactor</option>
+              <option value="multi_file_edit">multi_file_edit</option>
+              <option value="document">document</option>
+              <option value="present_topic">present_topic</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="goalInput">Demande / objectif</label>
+        <input
+          id="goalInput"
+          value="Ajouter l'édition de colorClose (ColorRGBA) dans PaletteEditorV3"
+        />
+
+        <div class="row">
+          <button id="btnScan">Scanner &amp; Impact</button>
+          <button id="btnPrompt" class="secondary">Générer Prompt Chat</button>
+          <button id="btnCopy" class="secondary">Copier Sortie</button>
+        </div>
+      </div>
+
+      <div>
+        <h2>2. Résultat Scanner / Prompt généré</h2>
+        <label for="outputArea">Sortie</label>
+        <textarea id="outputArea" class="out" readonly></textarea>
+      </div>
+    </div>
+
+    <script type="module">
+      // Ajuste ce chemin selon l'emplacement de ce fichier HTML
+      import { PromptBuilder, GoalPlanner } from "./KM.js";
+      import { MiniMCPServer } from "./IAcode.js";
+
+      const mcp = new MiniMCPServer();
+      const builder = new PromptBuilder(mcp);
+      const planner = new GoalPlanner();
+
+      const $ = id => document.getElementById(id);
+
+      function syncSource() {
+        mcp.scanner.loadSource("snippet.ts", $("sourceArea").value);
+      }
+
+      $("fileInput").addEventListener("change", async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        $("sourceArea").value = text;
+        mcp.scanner.loadSource(file.name, text);
+      });
+
+      $("btnScan").addEventListener("click", () => {
+        syncSource();
+        const sym = $("symbolInput").value;
+        const filter = $("filterSelect").value;
+        const targetExpr = $("targetExprInput").value;
+        const resSym = $("resolveSymInput").value;
+        const resMode = $("resolveModeSelect").value;
+
+        const entries = mcp.scanner.query(sym, filter);
+        const refs = targetExpr ? mcp.scanner.findReferences(targetExpr) : [];
+        const resolved = resSym ? mcp.resolver.resolve(resSym, resMode) : null;
+
+        $("outputArea").value = JSON.stringify({ entries, refs, resolved }, null, 2);
+      });
+
+      $("btnPrompt").addEventListener("click", () => {
+        syncSource();
+        const goal = $("goalInput").value;
+        const goalKind = $("goalKindSelect").value;
+        const plan = planner.plan(goal, goalKind);
+
+        const prompt = builder.build({
+          channel: "chat",
+          goalKind,
+          goal: `${goal}\nPlan:\n${plan.join("\n")}`,
+          targetExpr: $("targetExprInput").value,
+          symbols: [$("symbolInput").value].filter(Boolean),
+          resolveSymbols: [$("resolveSymInput").value].filter(Boolean),
+          filter: $("filterSelect").value,
+          resolveMode: $("resolveModeSelect").value
+        });
+
+        $("outputArea").value = prompt;
+      });
+
+      $("btnCopy").addEventListener("click", async () => {
+        await navigator.clipboard.writeText($("outputArea").value);
+      });
+    </script>
+  </body>
+</html>

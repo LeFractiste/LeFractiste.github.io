@@ -268,6 +268,13 @@ export interface ColorRGBA {
     b: number;
     a: number;
 }
+/** Représente un nœud (stop) coloré dans l'éditeur de gradient */
+export interface ColorNode {
+    id?: string;
+    position: number;
+    colorHex: string;
+    transitionTo?: "smooth" | "sine180" | "linear" | "sin90" | "cos90" | "step" | "hidden";
+}
 export type PalCallback = (lut: Uint8Array) => void;
 /** @deprecated Options de palette continue */
 export interface IPalOptions {
@@ -278,13 +285,6 @@ export interface IPalOptions {
     offsetV: number;
     size: number;
 }
-/** Représente un nœud (stop) coloré dans l'éditeur de gradient */
-export interface ColorNode {
-    id?: string;
-    position: number;
-    colorHex: string;
-    transitionTo?: "smooth" | "sine180" | "linear" | "sin90" | "cos90" | "step" | "hidden";
-}
 /** Configuration complète de la palette (Hybride Nœuds + Sinusoïdes style Inigo Quilez) */
 export interface PaletteConfig {
     name: string;
@@ -294,7 +294,7 @@ export interface PaletteConfig {
 }
 export interface IPalette extends ITestableGrid<number, ColorRGBA> {
     config?: PaletteConfig;
-    calcAt(index: number): any;
+    calcAt(index: number): ColorRGBA;
     initConfig(presetName: string): void;
 }
 export interface IControlPoint extends PointerEventCallbacks {

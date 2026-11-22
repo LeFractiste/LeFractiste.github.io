@@ -21,7 +21,7 @@ class AppDev {
         this.mandel = new cFract("mandelCanvas", "MANDELBROT", "mandelStatus", "btnResetMandel");
         // this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
         // Initialiser l'éditeur de Palette V2/V3 et son callback
-        this.palette = new PaletteEditorV3("paletteContainer");
+        this.palette = new PaletteEditorV3("paletteContainer", this.mandel.present.palette);
         // testEventListener(); // @todo 2: vider!
         // Done
         T.userInfo("Loaded");

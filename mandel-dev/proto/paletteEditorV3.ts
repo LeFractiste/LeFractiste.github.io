@@ -32,7 +32,7 @@ import {
   PalCallback,
   IPersistable
 } from "../src//fractTypes.js"; // --> presTypes
-import { DEFAULT_PALETTES } from "../src/pres/paletteData.js";
+//import { DEFAULT_PALETTES } from "../src/pres/paletteData.js";
 import { AppPersist } from "../src/app/appPersist.js";
 
 /** @todo 2: fichiers: après tests, redécouper le code des fichiers presentation */
@@ -58,7 +58,7 @@ export class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     this.renderUI(); // gradientUI included
     this.isDirty();
   }
-  public init(onChange: PalCallback) {
+  public init(palette: cPalette, onChange: PalCallback) {
     this.onChange = onChange;
     this.onChange(this.lut); /** @todo: initialiser depuis la mémoire */
   }
@@ -83,7 +83,7 @@ export class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     this.container.innerHTML = `
       <!--HTML injected by paletteEditor-->
       <div class="palette-editor-v3" style="font-family: sans-serif; padding: 10px; background: #222; color: #eee; border-radius: 8px;">
-        <div style="display: flex; gap: 10px; margin-bottom: 8px; align-items: center;">
+        <div id="palControls" style="display: flex; gap: 10px; margin-bottom: 8px; align-items: center;">
           <select id="palPresetSelect" style="padding: 4px; background: #333; color: #fff; border: 1px solid #555;">
             <option value="gold">Gold</option>
             <option value="fire">Fire</option>
