@@ -2,7 +2,14 @@
  * @todo: traiter les import (15 lignes)
  * @todo traiter les références pointées cPalette.config par exemple */
 
-import * as ts from "typescript";
+// mportation des objets TypeScript: galère!
+// 1. Importe uniquement les types et le namespace `ts` (effacé à la compilation, zéro import dans le .js)
+import type * as ts from "typescript";
+
+// 2. Déclare que la variable globale `ts` fournie par <script src="./node_modules/.../typescript.js"> possède ce type
+declare global {
+  const ts: typeof import("typescript");
+}
 
 // #region interfaces
 

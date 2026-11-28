@@ -29,11 +29,20 @@
 
 # TypeScript tsconfig.json
 
-- cd mandel-dev # bien se mettre dans le répertoire de tsconfig
-- npx tsc -w # Transpiler à la volée:
+- cd mandel-dev # bien se mettre dans le répertoire de tsconfig.
+- npx tsc -w # Transpiler à la volée.
 - npx tsc --noEmit # Recompile tout, et liste les erreurs dans la console:
 - Améliorer la **complétion dynamique**
 - Décorateurs @tag - avant la fonction, hors commentaire! Activer experimentalDecorators dans tsconfig.
+
+# Packages
+
+- Node.js est installé dans c:\CODE_BASE\node_modules.
+- where tsc: dit où est installé tsc. Version: tsc --version, ou npx tsc --version (pas forcément la même version! npm install -D typescript pour màj).
+
+Rrnpm oot -g: dit où est installé npm.
+
+-
 
 # TypeDoc
 
