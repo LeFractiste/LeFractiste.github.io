@@ -18,7 +18,7 @@
  * @todo 2: ajouter à cFract la possibilité d'injecter lut depuis mandel à Julia.
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
-import { hexToRgb } from "../pres/presHelper";
+import { hexToRgb } from "../pres/presHelper.js";
 import { AppPersist } from "../app/appPersist.js";
 /** @todo 2: fichiers: après tests, redécouper le code des fichiers presentation */
 /** @todo 1: créer interface IUXclass<parent> new(parent, HTMLElement), init(cb), onChange */

@@ -18,7 +18,7 @@
  * @todo 2: ajouter à cFract la possibilité d'injecter lut depuis mandel à Julia.
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
-import { cPalette } from "../pres/cPalette";
+import { cPalette } from "../pres/cPalette.js";
 import { IPaletteEditor, PalCallback, IPersistable } from "../fractTypes.js";
 /** Super editeur de palette ! */
 export declare class PaletteEditorV3 implements IPaletteEditor, IPersistable {

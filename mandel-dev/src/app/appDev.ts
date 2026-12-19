@@ -5,19 +5,35 @@
 
 /** @todo test analysis - requires a text UI or pop-up or short string output */
 
+// #region Display
+
+/** @deprecadted // Bandeau d'information et statut */
+function updateAppStatusBar(msg: string, c: ComplexPoint, px: number, py: number) {
+  const appStatus = document.getElementById("appStatus");
+  if (appStatus) {
+    appStatus.textContent = `${msg} c = ${c.re.toFixed(12)} ${c.im >= 0 ? "+" : ""}${c.im.toFixed(12)}i  |  Px: (${Math.round(px)}, ${Math.round(py)})`;
+  }
+}
+
+// #region reporting
+
+import { cTest } from "../analysis/cTest.js";
+let T: cTest;
+const statusEl = document.getElementById("appStatus");
+if (statusEl) T = new cTest(statusEl);
+else throw new Error("UX error: statusEl");
+// Global debug class
+
+// #region import
+T.userInfo("Loading: files");
+import { ComplexPoint } from "../fractTypes.js";
+import { cFract } from "./cFract.js"; // main Object
+import { bindClickEvent } from "./inputRouter.js";
 import { PaletteEditorV3 } from "../pres/paletteEditorV3.js";
 // import { analysis_test } from "../analysis/analysis.js"; /** untested */
-import { bindClickEvent } from "./inputRouter.js";
-import { cFract } from "./cFract.js"; // main Object
-import { ComplexPoint } from "../fractTypes.js";
-import { cTest } from "../analysis/cTest.js";
+T.userInfo("Compiling...");
+// #region class: AppDev
 
-// #region CLASS & initApp
-
-// --- ÉTATS GLOBAUX ---
-
-let T: cTest;
-let app: AppDev;
 class AppDev {
   mandel: cFract;
   julia: cFract | null = null;
@@ -32,7 +48,9 @@ class AppDev {
     );
     // this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
     // Initialiser l'éditeur de Palette V2/V3 et son callback
-    this.palette = new PaletteEditorV3("paletteContainer", this.mandel.present.palette);
+    try {
+      this.palette = new PaletteEditorV3("paletteContainer", this.mandel.present.palette);
+    } catch (e) {}
     // testEventListener(); // @todo 2: vider!
     // Done
     T.userInfo("Loaded");
@@ -43,13 +61,11 @@ class AppDev {
   }
 }
 
-// --- INITIALISATION DU MOTEUR & DE L'APPLICATION ---
+// #region initApp
 
-/** Démarrage de mandel
+/** Démarrage de mandel: initialisation
  *  @todo 2: refactorer app+mandel pour que mandel s'injecte ses boutons status et zoomReset, ainsi que Julia ad-hoc */
 async function initApp() {
-  // Ecriture de la version
-  T.log(T.version(true));
   // Amorce de chaque cFract autonome
   app = new AppDev();
   (window as any).debugApp = app;
@@ -80,23 +96,14 @@ async function initApp() {
 }
 
 // #region MAIN
+
 // ---main---
-const statusEl = document.getElementById("appStatus");
-if (statusEl)
-  // Global debug class
-  T = new cTest(statusEl);
-// Démarrage de l'application dès le chargement du DOM
+let app: AppDev;
+T.userInfo("Mandel: " + T.version(false));
+// Ecriture de la version
+T.log(T.version(true));
+// dès le chargement du DOM
 window.addEventListener("DOMContentLoaded", initApp);
-
-// #region Display
-
-// BANDEAU D'INFORMATION ET STATUT
-function updateAppStatusBar(msg: string, c: ComplexPoint, px: number, py: number) {
-  const appStatus = document.getElementById("appStatus");
-  if (appStatus) {
-    appStatus.textContent = `${msg} c = ${c.re.toFixed(12)} ${c.im >= 0 ? "+" : ""}${c.im.toFixed(12)}i  |  Px: (${Math.round(px)}, ${Math.round(py)})`;
-  }
-}
 
 /** @todo 1: // Prochaine procédure d'initialisation */
 /**

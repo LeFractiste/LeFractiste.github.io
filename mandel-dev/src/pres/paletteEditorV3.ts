@@ -19,8 +19,10 @@
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
 
-import { cPalette } from "../pres/cPalette";
-import { hexToRgb } from "../pres/presHelper";
+import { cPalette } from "../pres/cPalette.js";
+import { hexToRgb } from "../pres/presHelper.js";
+import { AppPersist } from "../app/appPersist.js";
+import { PALETTE_DATA } from "../configData.js";
 import {
   IPaletteEditor,
   PaletteConfig,
@@ -28,8 +30,6 @@ import {
   PalCallback,
   IPersistable
 } from "../fractTypes.js"; // --> presTypes
-import { PALETTE_DATA } from "../configData.js";
-import { AppPersist } from "../app/appPersist.js";
 
 /** @todo 2: fichiers: après tests, redécouper le code des fichiers presentation */
 /** @todo 1: créer interface IUXclass<parent> new(parent, HTMLElement), init(cb), onChange */

@@ -1,4 +1,7 @@
 // calc/cFractCalc.ts - Algorithmes de calcul & Pont Wasm
+
+console.trace("loading:", "cFractCalc.ts");
+
 import {
   ComplexPoint,
   PixelPoint,

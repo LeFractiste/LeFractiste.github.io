@@ -1,3 +1,9 @@
+/**
+ * cControlPoint.ts - Displays and manages a circular interactive handle
+ * moving along a pixel trajectory (movingLine).
+ * V0.8 - Copyright LeFractiste 2026
+ */
+console.trace("loading:", "cControlPoint.ts");
 /** Displays and manages a circular interactive handle
  * moving along a pixel trajectory (movingLine). */
 export class cControlPoint {

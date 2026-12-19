@@ -2,6 +2,7 @@
  * Palette - Core data model for color gradients
  * Handles ColorNodes configuration, serialization, and LUT generation.
  */
+console.trace("loading:", "cPalette.ts");
 import { APP_DATA } from "../fractTypes.js";
 import { hexToRGBA } from "./presHelper.js";
 import { PALETTE_DATA } from "../configData.js";

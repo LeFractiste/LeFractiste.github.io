@@ -3,6 +3,9 @@
  * moving along a pixel trajectory (movingLine).
  * V0.8 - Copyright LeFractiste 2026
  */
+
+console.trace("loading:", "cControlPoint.ts");
+
 import { PixelPoint, IControlPoint, ColorNode, ComplexPoint } from "../fractTypes.js";
 
 /** Displays and manages a circular interactive handle

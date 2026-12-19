@@ -2,6 +2,9 @@
  * Palette - Core data model for color gradients
  * Handles ColorNodes configuration, serialization, and LUT generation.
  */
+
+console.trace("loading:", "cPalette.ts");
+
 import {
   APP_DATA,
   PaletteConfig,

@@ -30,6 +30,8 @@
 
 // #region IMPORT
 
+console.trace("loading:", "cFract.ts");
+
 import init, { MandelEngine } from "../../pkg/rust_m.js";
 import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";

@@ -1,6 +1,8 @@
 /** presHelper.ts - V0.1 - copyright LeFractiste 2026
  * Helper graphical functions like colors */
 
+console.trace("loading:", "cPresHelper.ts");
+
 import { ColorRGBA } from "../fractTypes.js";
 
 /** class ColorHelper {

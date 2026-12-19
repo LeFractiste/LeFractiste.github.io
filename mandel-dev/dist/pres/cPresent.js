@@ -14,10 +14,14 @@
  * @todo: Nous avions getPixelColor pour calculer un point - utile ?
  * @todo: doit-on avoir 1024 couleurs, ou 256 couleurs (bitmap sur un octet)
  */
+// #region import
+console.trace("loading:", "cPres.ts");
 import { cPalette } from "../pres/cPalette.js";
 import { APP_DATA } from "../fractTypes.js";
 const LUTSIZE = APP_DATA.LUTSIZE;
 const PAYLOAD_SIZE = APP_DATA.PAYLOAD_SIZE;
+// #region - class cPresent
+// cPresent: cFract display manager class
 export class cPresent {
     parent;
     width;
@@ -49,11 +53,13 @@ export class cPresent {
         this.pixelsBlkDist = this.parent.params.getPixelSize() * this.config.distCorrection;
         this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
     }
+    // #region initPalette
     // Initialisation complémentaire
     initPalette(paletteName = "gold") {
         this.config.paletteName = paletteName;
         this.palette.initConfig(paletteName);
     }
+    // #region updatePalette
     /**
      * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)
      */
@@ -69,6 +75,7 @@ export class cPresent {
             this.parent.onUpdate("PALETTE"); // in return, parent calls reCalcGrid
         }
     }
+    // #region getAt
     // Reads a point of image.buffer as ColorRGBA
     getAt(pt) {
         const inBounds = pt.x >= 0 && pt.x <= this.width && pt.y >= 0 && pt.y <= this.height;
@@ -84,6 +91,7 @@ export class cPresent {
         };
         return rgba;
     }
+    // #region RecalcGrid
     /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
      */
     reCalcGrid(wasmFloatBuffer, iterMax = this.parent.params.iterMax) {
@@ -103,6 +111,7 @@ export class cPresent {
             pixels[index + 3] = color.a;
         }
     }
+    // #region CalcAt
     // Color related to a given fractal iteration
     calcAt(iter, dist, iterMax) {
         // interior
@@ -121,6 +130,7 @@ export class cPresent {
             a: 255
         };
     } // no onUpdate !
+    // #region  distToImage
     /** Rendu de la matrice de distances DEM @deprecated  */
     distToImage(demMatrix, ctx) {
         const H = demMatrix.length;

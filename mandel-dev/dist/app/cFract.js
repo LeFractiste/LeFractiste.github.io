@@ -27,6 +27,8 @@
  * @todo 1*: UX/PaletteEditor: le respécifier avec nodes et le fAIre. Voir chez Lily.
  * @todo 3: Web/SEO : SEO site + copyright + pub Utube
  */
+// #region IMPORT
+console.trace("loading:", "cFract.ts");
 import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
 import { cFractParams } from "../calc/cFractParams.js";

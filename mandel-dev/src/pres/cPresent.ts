@@ -15,8 +15,12 @@
  * @todo: doit-on avoir 1024 couleurs, ou 256 couleurs (bitmap sur un octet)
  */
 
-import { cFractDraw } from "../pres/fractDraw.js";
+// #region import
+
+console.trace("loading:", "cPres.ts");
+
 import { cPalette } from "../pres/cPalette.js";
+import { cFractDraw } from "../pres/fractDraw.js";
 import { hexToRGBA } from "../pres/presHelper.js";
 import {
   APP_DATA,
@@ -31,6 +35,9 @@ import {
 const LUTSIZE = APP_DATA.LUTSIZE;
 const PAYLOAD_SIZE = APP_DATA.PAYLOAD_SIZE;
 
+// #region - class cPresent
+
+// cPresent: cFract display manager class
 export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> {
   parent: IParent;
   width: number;
@@ -64,11 +71,15 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
     this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
   }
 
+  // #region initPalette
+
   // Initialisation complémentaire
   initPalette(paletteName: string = "gold"): void {
     this.config.paletteName = paletteName;
     this.palette.initConfig(paletteName);
   }
+
+  // #region updatePalette
 
   /**
    * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)
@@ -86,6 +97,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
     }
   }
 
+  // #region getAt
+
   // Reads a point of image.buffer as ColorRGBA
   getAt(pt: PixelPoint): ColorRGBA {
     const inBounds = pt.x >= 0 && pt.x <= this.width && pt.y >= 0 && pt.y <= this.height;
@@ -100,6 +113,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
     };
     return rgba;
   }
+
+  // #region RecalcGrid
 
   /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
    */
@@ -121,6 +136,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
     }
   }
 
+  // #region CalcAt
+
   // Color related to a given fractal iteration
   calcAt(iter: number, dist: number, iterMax: number): ColorRGBA {
     // interior
@@ -139,6 +156,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
       a: 255
     };
   } // no onUpdate !
+
+  // #region  distToImage
 
   /** Rendu de la matrice de distances DEM @deprecated  */
   distToImage(demMatrix: number[][], ctx: CanvasRenderingContext2D): ImageData {

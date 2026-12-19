@@ -328,6 +328,100 @@ const HTML_overlay = `
     <canvas id="overlayCanvas" width="800" height="600" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
 </div>`
 
+
+
+// #Region scripting.spawn
+
+/** Lire l'entrée terminal en TypeScript / Node (équivalent de console.input)
+import * as readline from "node:readline/promises";
+import { stdin as input, stdout as output } from "node:process";
+const rl = readline.createInterface({ input, output });
+const answer = await rl.question("Entrez une valeur : ");
+rl.close();
+*/
+
+/** Lancer tout depuis une commande. Spawn:
+Comme ton projet est en "type": "module", un court script Node natif (node:child_process + node:net) peut :
+  Compiler (npx tsc),
+  Démarrer node --inspect ./dist/myDataSrv.js,
+  Attendre que 127.0.0.1:3000 écoute,
+  Lancer cmd /c start "" "[http://127.0.0.1:3000](http://127.0.0.1:3000)" sur Windows. */
+import { spawn } from "node:child_process";
+import net from "node:net";
+
+function run(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: "inherit", shell: true });
+    p.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} code ${code}`))));
+  });
+}
+
+function waitForPort(port, host = "127.0.0.1", retries = 40) {
+  return new Promise((resolve, reject) => {
+    let attempt = 0;
+    const tryConnect = () => {
+      const sock = net.connect({ port, host });
+      sock.once("connect", () => { sock.end(); resolve(); });
+      sock.once("error", () => {
+        sock.destroy();
+        if (++attempt >= retries) reject(new Error("Port non disponible"));
+        else setTimeout(tryConnect, 150);
+      });
+    };
+    tryConnect();
+  });
+}
+
+await run("npx", ["tsc"]);
+const srv = spawn("node", ["--inspect", "./dist/myDataSrv.js"], { stdio: "inherit", shell: true });
+await waitForPort(3000);
+spawn("cmd", ["/c", "start", "", "http://127.0.0.1:3000"], { stdio: "ignore", detached: true, shell: false }).unref();
+srv.on("exit", (code) => process.exit(code ?? 0)); 
+/**/
+
+// #region Symbol
+
+/** 1. Les Symbol en JavaScript : à quoi ça sert ?
+En JavaScript, un Symbol (Symbol("description")) est une valeur primitive unique et immuable. Deux appels à Symbol("id") créent deux clés distinctes : Symbol("id") === Symbol("id") est toujours false.
+
+À quoi ça sert concrètement ?
+Éviter les collisions de clés sur un objet : si tu ajoutes une métadonnée (par exemple un cache, un état interne ou un identifiant de trace) sur un objet existant ou partagé, une clé Symbol ne risque pas d'écraser une propriété nommée "id" ou "status" existante, et n'apparaît pas dans Object.keys() ni dans une boucle for...in.
+
+Définir des comportements standard du langage (Well-known symbols) : des symboles comme Symbol.iterator ou Symbol.toPrimitive permettent à tes propres classes ou objets de dire à JavaScript comment se comporter dans des constructions natives (comme for...of).
+
+Exemple simple, TypeScript */
+const traceId = Symbol("any text, as gui"); // clé unique garantie sans collision
+
+interface ScanContext {
+  target: string;
+  [traceId]?: string; // propriété indexée par un Symbol
+}
+
+const ctx: ScanContext = { target: "src/myDataSrv.ts" };
+ctx[traceId] = "run-042";
+
+console.log(ctx.target);     // "src/myDataSrv.ts"
+console.log(ctx[traceId]);    // "run-042"
+console.log(Object.keys(ctx)); // ["target"] -> [traceId] n'entre pas en collision avec les clés classiques
+/**/
+
+// #region types, cast pour enum
+export const SCAN_FILTERS = ["all", "declarations", "references"] as const;
+export type ScanFilter = (typeof SCAN_FILTERS)[number];
+
+// Type guard: fonction qui teste son paramètre par rapport au type et renvoie true
+export function isScanFilter(value: unknown): value is ScanFilter {
+  return typeof value === "string" && (SCAN_FILTERS as readonly string[]).includes(value);
+}
+
+export function parseScanFilter(value: unknown, fallback: ScanFilter = "all"): ScanFilter {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (!isScanFilter(value)) {
+    throw new Error(`ScanFilter invalide : "${String(value)}". Valeurs attendues : ${SCAN_FILTERS.join(", ")}`);
+  }
+  return value;
+} /**/
+
 /**
  * Le rôle crucial de pointer-events: none
  * Si tu ajoutes pointer-events: none; en CSS sur l'overlay, tous les clics et mouvements de souris traversent l'overlay

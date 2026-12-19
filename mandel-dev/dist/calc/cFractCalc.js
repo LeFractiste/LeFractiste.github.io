@@ -1,4 +1,5 @@
 // calc/cFractCalc.ts - Algorithmes de calcul & Pont Wasm
+console.trace("loading:", "cFractCalc.ts");
 import { APP_DATA } from "../fractTypes.js";
 import init, { MandelEngine } from "../../pkg/rust_m.js"; //todo 0: initWasm ou InitSync ou __wbg_Init ? Pq sans {}
 // #region CalcOptions

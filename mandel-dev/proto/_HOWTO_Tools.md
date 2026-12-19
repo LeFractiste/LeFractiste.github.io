@@ -7,6 +7,17 @@
 - package.json # **???**
 - Compare # Selectionner deux fichiers et click-droit compare selected.
 
+## VS-code.raccourcis
+
+- Syntaxe: CTRL+K, CTRL+0: séquence CTRL + K + CTRL + 0Ouvre la palette de commandes: CTRL+Shift+P \*Help: Keyboad shortcuts reference: CTRL+Shift+P, "Help"
+-
+
+- \*Repeat, dernière commande: CTRL-K, CTRL-R (ou CTRL+Shift+P + Enter)
+
+- Tout replier/déplier (Fold All) : Ctrl+K Ctrl+0, (Unfold All) : Ctrl+K Ctrl+JReplier / déplier uniquement les régions (#region / #endregion) : ouvre la palette (Ctrl+Shift+P) et tape Fold All Regions ou Unfold All Regions.
+  - - /
+-
+
 # Coding practice
 
 - Vertical slice: modifier le code là où il faut pour amener la fonctionalité, sans faire joli.
@@ -77,9 +88,11 @@ Rrnpm oot -g: dit où est installé npm.
 - git reflog # liste des commit (hors stash)
 - git fetch origin # rapatrie l'historique
 - git help diff # aide sur la commande diff
+- git log # liste des commit - sortie avec q !
 
 # debug
 
+- git --nopager log -n 10 --oneline # synthèse condensée des 10 derniers commits
 - git stash list # liste les commandes de stash=sauvegarde temporaire
 - git log -g refs/stash # voir le journal des mouvements de stash
 - git log -p -n 3 -- src/calc/cFractCalc.ts # voir l'historique du fichier
@@ -109,7 +122,7 @@ Rrnpm oot -g: dit où est installé npm.
 - git reset --hard origin/branch # plus violent... écrase la branche locale active par la branche.
 - git push origin main --force #la suite: écrase origin par mon main local. Propre, radical.
 
-Procédure de merge: Procédure merge branche
+Procédure de merge branche
 
 1.  commit & push la branche
 2.  git checkout main #reprend le contexte de main
