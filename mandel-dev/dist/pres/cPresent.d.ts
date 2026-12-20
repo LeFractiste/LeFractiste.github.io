@@ -15,18 +15,18 @@
  * @todo: doit-on avoir 1024 couleurs, ou 256 couleurs (bitmap sur un octet)
  */
 import { cPalette } from "../pres/cPalette.js";
-import { ColorRGBA, PixelPoint, IPresent, PresentConfig, ITestableGrid, IParent } from "../fractTypes.js";
+import { ColorRGBA, PixelPoint, IPresent, PresentConfig, ITestableGrid, IFract } from "../fractTypes.js";
 export declare class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> {
-    parent: IParent;
+    parent: IFract;
     width: number;
     height: number;
     imageBuffer: ImageData;
     palette: cPalette;
     config: PresentConfig;
-    lut: Uint8Array;
+    the_lut: Uint8Array;
     private pixelsBlkDist;
     private pixelsCloseDist;
-    constructor(parent: IParent);
+    constructor(parent: IFract);
     initPalette(paletteName?: string): void;
     /**
      * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)
@@ -36,7 +36,7 @@ export declare class cPresent implements IPresent, ITestableGrid<PixelPoint, Col
     /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
      */
     reCalcGrid(wasmFloatBuffer: Float32Array, iterMax?: number): void;
-    calcAt(iter: number, dist: number, iterMax: number): ColorRGBA;
+    calcAt(iter: number, dist: number, iterMax?: number): ColorRGBA;
     /** Rendu de la matrice de distances DEM @deprecated  */
     distToImage(demMatrix: number[][], ctx: CanvasRenderingContext2D): ImageData;
 }

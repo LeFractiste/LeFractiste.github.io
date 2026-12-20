@@ -1,5 +1,6 @@
 // app/cFractHtml.ts - Copyright LeFractiste 2026
 // Exports: htmlFractContainer, htmlSetupOptions, setupFractalCanvas, parseHashParams, todo_paramstoURL
+//import { cFractParams } from "../calc/cFractParams"; //utile ?
 // Returns pointeurs to the CSS-HTML .cFract-card class
 class cFractCard {
     isOk = false;

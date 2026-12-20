@@ -19,8 +19,8 @@
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
 
-import { cPalette } from "../pres/cPalette.js";
-import { hexToRgb } from "../pres/presHelper.js";
+import { cPalette } from "./cPalette.js";
+import { hexToRgb } from "./presHelper.js";
 import { AppPersist } from "../app/appPersist.js";
 import { PALETTE_DATA } from "../configData.js";
 import {
@@ -35,9 +35,11 @@ import {
 /** @todo 1: créer interface IUXclass<parent> new(parent, HTMLElement), init(cb), onChange */
 
 const LUTSIZE = 256;
+
 // #region Class
+
 /** Super editeur de palette ! */
-export class PaletteEditorV3 implements IPaletteEditor, IPersistable {
+export class PaletteEditor implements IPaletteEditor {
   public container: HTMLElement; //containerEl
   private palette: cPalette;
   //private config: PaletteConfig;
@@ -53,30 +55,32 @@ export class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     // Charger la palette
     this.palette = palette;
     if (!palette.config) throw new Error("Not editable palette");
-    this.rebuildLUT;
+    this.reCalcGrid;
     this.renderUI(); // gradientUI included
     this.isDirty();
   }
+
+  // #region init
+
   public initCallback(onChange: PalCallback) {
     this.onChange = onChange;
     this.onChange(this.lut); /** @todo: initialiser depuis la mémoire */
   }
+
+  // #region isDirty
+
   // Update manager - 3 levels out of 4: Lut- onchange - gradient  (not full UI)
   private isDirty() {
-    this.rebuildLUT(); /** calls onChange - @todo: move to cImage? */
+    this.reCalcGrid();
+    if (this.onChange) {
+      this.onChange(this.lut); // update cImage
+    }
     this.updateGradientVisual();
   }
 
-  /** @deprecated use palette.serialize*/
-  public serialize(): string {
-    return "";
-  }
-  /** @deprecated */
-  public deserialize(json: string): void {}
-
   // #region RenderUI
 
-  /** Génère le HTML minimaliste de l'éditeur
+  /** Génère le HTML de l'éditeur et recrée les interactions
    *  @todo 1: édition de colorNode.color par popup sur handle voire un pixel de cFract
    *  @todo 2: si édition, travailler sur palette "User" - sauvegarder = ajouter UserI I=1..3 */
   private renderUI(): void {
@@ -105,6 +109,7 @@ export class PaletteEditorV3 implements IPaletteEditor, IPersistable {
   }
 
   // #region bindDOMEvents
+
   // Build main event callbacks
   private bindDOMEvents(): void {
     const select = this.container.querySelector("#palPresetSelect") as HTMLSelectElement;
@@ -223,27 +228,24 @@ export class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     });
   }
 
-  // #region rebuildLUT
+  // #region reCalcGrid
 
   /** Algorithme d'interpolation (Linéaire ou Sinusoïdal type Inigo Quilez) vers une LUT RGB */
-  public rebuildLUT(): void {
+  public reCalcGrid(): void {
     for (let i = 0; i < LUTSIZE; i++) {
       const t = i / (LUTSIZE - 1); // t=position 0..1
-      const rgb = this.reCalcGrid(t);
+      const rgb = this.CalcAt(t);
       /** @todo 1: integration cImage - coller aux IPalette, colorRGBA, ou UInt rapide... */
       this.lut[i * 4 + 0] = rgb[0];
       this.lut[i * 4 + 1] = rgb[1];
       this.lut[i * 4 + 2] = rgb[2];
       this.lut[i * 4 + 3] = 255;
     }
-    if (this.onChange) {
-      this.onChange(this.lut);
-    }
   }
-  // #region reCalcGrid
+  // #region CalcAt
 
   /** Calcule la palette couleur RVB pour une position normalisée t [0..1] */
-  public reCalcGrid(t: number): [number, number, number] {
+  public CalcAt(t: number): [number, number, number] {
     const nodes = [...this.palette.config!.nodes].sort(
       (a, b) => a.position - b.position
     ); /** @todo 0: config doit rester ordonné et gérer sort */

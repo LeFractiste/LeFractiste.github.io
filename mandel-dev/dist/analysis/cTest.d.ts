@@ -1,7 +1,8 @@
-import { ITestableClass, ILogger } from "../fractTypes.js";
+import { ITestableClass, ILogger, IDataLogger } from "../fractTypes.js";
 export declare class SimpleLogger implements ILogger {
-    statusEl: HTMLElement;
-    constructor(statusEl: HTMLElement);
+    private statusEl;
+    constructor(el: HTMLElement | null);
+    set loggerElement(el: HTMLElement | null);
     userInfo(shortMsg: string): void;
     log(consoleMsg: string): void;
 }
@@ -9,20 +10,20 @@ export declare class SimpleLogger implements ILogger {
  * @todo 1: trace sert à passer la stack d'appel, ainsi par défaut, erreur sait quelle est la source (en VBA). En js, on peut faire mieux peut-être?
  * @todo 1: Il faut tout passer par T.log pour avoir la possibilité de balancer l'info sur console ou un fichier
  */
-export declare class cTest implements ILogger, ITestableClass {
-    statusEl: HTMLElement;
+export declare class cTest extends SimpleLogger implements IDataLogger, ITestableClass {
     traceIsOn: boolean;
+    private _dataEl;
     private errorLevel;
-    constructor(statusEl: HTMLElement);
-    log(msg: string): void;
+    constructor(statusEl: HTMLElement | null, dataEl: HTMLElement | null);
+    set dataElement(el: HTMLElement | null);
     assert(condition: boolean, msg?: string, source?: string): void;
     eq(received: any, expected: any, msg?: string, source?: string): boolean;
     reset(): void;
     warn(msg: string, source?: string): void;
     error(msg: string, source?: string): void;
     userAbort(msg: string, source?: string): void;
-    userInfo(msg: string): void;
-    autotest(): boolean;
+    data(msg: string): void;
+    autoTest(): boolean;
     version(full?: boolean): string;
     logVersion(): void;
 }

@@ -30,8 +30,9 @@ import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
 import { cFractDraw } from "../pres/fractDraw.js";
 import { SimpleLogger } from "../analysis/cTest.js";
-import { ComplexPoint, PixelPoint, IParent, IParams, IPointerRouter, PointerEventCallbacks, UpdateOrigin } from "../fractTypes.js";
-export declare class cFract extends SimpleLogger implements IParent {
+import { ComplexPoint, PixelPoint, IFract, IParams, IPointerRouter, PointerEventCallbacks, IApp, UpdateOrigin } from "../fractTypes.js";
+export declare class cFract extends SimpleLogger implements IFract {
+    private parent;
     canvas: HTMLCanvasElement;
     ctx: CanvasRenderingContext2D;
     present: cPresent;
@@ -41,14 +42,14 @@ export declare class cFract extends SimpleLogger implements IParent {
     inputRouter: IPointerRouter;
     testMode: boolean;
     private resetEl;
-    lockedJulia: IParent | null;
+    lockedJulia: IFract | null;
     cDeep: ComplexPoint;
     orbit: ComplexPoint[];
     fixedPoints: ComplexPoint[];
     get params(): IParams;
-    constructor(canvasId: string, type: string | undefined, statusId: string, resetId: string);
-    initParent(paletteLut?: Uint8Array): Promise<void>;
-    autotest(): boolean;
+    constructor(parent: IApp, canvasId: string, type: string | undefined, statusId: string, resetId: string);
+    initFract(paletteLut?: Uint8Array): Promise<void>;
+    autoTest(): boolean;
     genCbEvents(): PointerEventCallbacks;
     onUpdate(origin: UpdateOrigin): void;
     /** Handles the display, as necessary

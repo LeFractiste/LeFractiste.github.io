@@ -19,9 +19,9 @@
  * @todo 2: comment passer "T" à tout le code ? (via var T:cTest dans fractTypes ?)
  */
 import { cPalette } from "../pres/cPalette.js";
-import { IPaletteEditor, PalCallback, IPersistable } from "../fractTypes.js";
+import { IPaletteEditor, PalCallback } from "../fractTypes.js";
 /** Super editeur de palette ! */
-export declare class PaletteEditorV3 implements IPaletteEditor, IPersistable {
+export declare class PaletteEditorV3 implements IPaletteEditor {
     container: HTMLElement;
     private palette;
     lut: Uint8Array;
@@ -30,10 +30,6 @@ export declare class PaletteEditorV3 implements IPaletteEditor, IPersistable {
     constructor(containerId: string, palette: cPalette);
     initCallback(onChange: PalCallback): void;
     private isDirty;
-    /** @deprecated use palette.serialize*/
-    serialize(): string;
-    /** @deprecated */
-    deserialize(json: string): void;
     /** Génère le HTML minimaliste de l'éditeur
      *  @todo 1: édition de colorNode.color par popup sur handle voire un pixel de cFract
      *  @todo 2: si édition, travailler sur palette "User" - sauvegarder = ajouter UserI I=1..3 */

@@ -17,7 +17,7 @@ export const APP_DATA = {
   /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
   PAYLOAD_SIZE: 5,
   /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
-  LUTSIZE: 256,
+  LUTSIZE: 64, //256 is nice
   small_diameter: 10,
   handle_diameter: 20
 };
@@ -36,9 +36,14 @@ export type ErrorLevel = "OK" | "WARN" | "ERROR" | "STOP";
 export type LogLevel = "ALL" | "NOTRACE" | "NOLOG" | "NOWARN";
 // ILogger
 export interface ILogger {
-  statusEl: HTMLElement;
+  set loggerElement(el: HTMLElement | null);
   userInfo(shortMsg: string): void;
   log(consoleMsg: string): void;
+}
+
+export interface IDataLogger {
+  set dataElement(el: HTMLElement | null);
+  data(shortMsg: string): void;
 }
 
 // Pour suivi local (Todo / Done) spécifique à la branche courante
@@ -110,12 +115,19 @@ export interface IViewportParams {
 // Interface d'accès externe aux paramètres
 export interface IParams extends IViewportParams, IAlgoParams, PointerEventCallbacks {}
 
-// #region IParent
+// #region IApp
+
+export interface IApp extends ITestableClass {
+  autoTest(): boolean;
+  data(msg: string): void;
+}
+
+// #region IFract
 
 /** Interface d'accès minimal au moteur cFract (parent)
  * @todo 1: move functions to params !
  */
-export interface IParent extends ILogger, ITestableClass {
+export interface IFract extends ILogger, ITestableClass {
   // Graphisme
   params: IParams;
   calc: ICalc;
@@ -129,7 +141,7 @@ export interface IParent extends ILogger, ITestableClass {
     trajectoryColor?: string;
     pointColor?: string;
   };
-  initParent(paletteLut?: Uint8Array, reset?: HTMLElement): void;
+  initFract(paletteLut?: Uint8Array, reset?: HTMLElement): void;
   onUpdate(origin: UpdateOrigin): void;
   /** use onUpdate @deprecated */ render?(): void;
   //updateStatusBar(c: ComplexPoint, px: number, py: number): void;  // moved to T: cTest
@@ -152,7 +164,7 @@ export type TestableFun<In, Out> = (input: In) => Out;
 
 // Ability fora class to send data to console or UX
 export interface ITestableClass {
-  autotest(): boolean;
+  autoTest(): boolean;
 }
 
 // Interface globale pour composant testable (image, calc, wasmBuffer, palette)
@@ -194,7 +206,7 @@ export interface Trajectory {
   current: ComplexPoint;
   type: TrajectoryType;
   points?: ComplexPoint[];
-  parent?: IParent;
+  parent?: IFract;
   moveAlong?(stepSize: number, field: (p: ComplexPoint) => ComplexPoint): ComplexPoint;
   draw?(options?: IDrawOptions): void;
 }
@@ -296,13 +308,33 @@ export interface IAgentVision {
   findLocalAttractor(cInit: ComplexPoint, period: number): ComplexPoint;
 }
 
+// #region cFract.html
+
+// Links to HTML container
+export interface IFractCardIds {
+  cardId: string;
+  canvasId: string;
+  statusId: string;
+  resetId: string;
+}
+
+// Contains HTML objects of interaction
+export interface IFractCard {
+  isOk: boolean;
+  type: FractType;
+  cardEl: HTMLElement;
+  canvasEl: HTMLCanvasElement;
+  resetEl: HTMLElement;
+  statusEl: HTMLElement;
+}
+
 // #region Presentation
 // Handles final rendering of cFract - renamed IPresent from IImage
 export interface IPresent {
   width: number;
   height: number;
   imageBuffer: ImageData;
-  lut: Uint8Array;
+  the_lut: Uint8Array;
   palette: IPalette;
   config: PresentConfig;
   initPalette(paletteName?: string): void;
@@ -397,6 +429,14 @@ export interface PaletteConfig {
   nodes: ColorNode[]; // Liste des nœuds éditables
   colorIn: string;
   colorNear: string;
+}
+
+/** Helper de calcul de palette  */
+export interface PalIndex {
+  thetaGlobal: number;
+  thetaLocal: number;
+  leftNodeLocal: number;
+  rightNodePosition: number;
 }
 
 // Options de palette fractale continue

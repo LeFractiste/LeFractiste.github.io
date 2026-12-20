@@ -39,6 +39,7 @@ import { SimpleLogger } from "../analysis/cTest.js";
 import { colorRGBAtoHex } from "../pres/presHelper.js";
 // #region CFRACT
 export class cFract extends SimpleLogger {
+    parent;
     canvas;
     ctx;
     present;
@@ -59,13 +60,13 @@ export class cFract extends SimpleLogger {
     get params() {
         return this._params;
     }
-    constructor(canvasId, type = "MANDELBROT", statusId, resetId) {
-        statusEl: HTMLElement;
+    constructor(parent, canvasId, type = "MANDELBROT", statusId, resetId) {
         const statusEl = document.getElementById(statusId);
         if (!statusEl)
             debugger;
         super(statusEl);
         super.userInfo("Loading...");
+        this.parent = parent;
         this.resetEl = document.getElementById(resetId);
         if (!this.resetEl)
             throw new Error(`Button #${resetId} introuvable`);
@@ -84,7 +85,7 @@ export class cFract extends SimpleLogger {
     }
     // #region Init
     // Launch the objet: calc, render, palette and events
-    async initParent(paletteLut) {
+    async initFract(paletteLut) {
         // initialiser tout sauf calc
         // present and palette
         if (paletteLut)
@@ -100,7 +101,7 @@ export class cFract extends SimpleLogger {
         this.inputRouter.bindDOMEvents(cb, this.resetEl);
     }
     // Test
-    autotest() {
+    autoTest() {
         // Toggle testMode, for test point on Hoover
         this.testMode = !this.testMode;
         const result = this.testMode;
@@ -119,14 +120,18 @@ export class cFract extends SimpleLogger {
                     this.lockedJulia.orbit = this.orbit; /** @todo 0: retest this ! */
                 }
                 if (this.testMode) {
+                    // Affichage de données dans debugData
                     const testIter = this.calc.getAt(px);
                     const testRgba = this.present.getAt(px);
                     const colIter = this.present.calcAt(testIter.iter, testIter.dist, this._params.iterMax);
-                    const msg = `iter: ${testIter.iter}, dist:${testIter.dist} rgb=${colorRGBAtoHex(testRgba)}->${colorRGBAtoHex(colIter)}`;
-                    console.log(msg);
+                    const colPal = this.present.palette.getAt(testIter.iter);
+                    const msg = `iter: ${testIter.iter}, dist:${testIter.dist.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
+                    this.parent.data(msg);
                 }
+                else
+                    this.parent.data(""); // clean debugData area
                 this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
-                this.render();
+                this.onUpdate("DRAW");
             },
             // CLIC : Sélectionne ou fixe un point
             onClick: (px) => {

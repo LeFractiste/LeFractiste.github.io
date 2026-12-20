@@ -3,9 +3,10 @@ export const PALETTE_DATA = {
     gold: {
         name: "gold",
         nodes: [
-            { position: 0.0, colorHex: "#b35f5f" },
-            { position: 0.4, colorHex: "#805000" },
-            { position: 0.7, colorHex: "#e2d411" },
+            { position: 0.0, colorHex: "#ffffff" },
+            { position: 0.2, colorHex: "#d89625" },
+            { position: 0.5, colorHex: "#aa4e18" },
+            { position: 0.8, colorHex: "#e2d411" },
             { position: 1.0, colorHex: "#ffffff" }
         ],
         colorIn: "#000000",
@@ -22,8 +23,8 @@ export const PALETTE_DATA = {
         colorIn: "#000000",
         colorNear: "#ffffff"
     },
-    default: {
-        name: "default",
+    rainbow: {
+        name: "rainbow",
         nodes: [
             { position: 0, colorHex: "#7FED11" },
             { position: 0.125, colorHex: "#D9A004" },

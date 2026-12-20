@@ -1,17 +1,23 @@
 // infrastructure & test module - copyright LeFractiste 2026
 
 import { APP_VERSION } from "../app/version.js";
-import { ErrorLevel, ITestableClass, ILogger } from "../fractTypes.js";
+import { ErrorLevel, ITestableClass, ILogger, IDataLogger } from "../fractTypes.js";
 
 ("Report the userInfo to statusEl (in constructor), has autoTest and can have testMode");
 
 export class SimpleLogger implements ILogger {
-  public statusEl: HTMLElement;
-  constructor(statusEl: HTMLElement) {
-    this.statusEl = statusEl;
+  private statusEl: HTMLElement | null;
+  constructor(el: HTMLElement | null) {
+    if (el) this.statusEl = el;
+    else this.statusEl = null;
+  }
+  set loggerElement(el: HTMLElement | null) {
+    if (el) this.statusEl = el;
+    else this.statusEl = null;
   }
   userInfo(shortMsg: string): void {
-    this.statusEl.innerText = shortMsg;
+    if (this.statusEl) this.statusEl.innerText = shortMsg;
+    else console.log(`[UserInfo] $ {shortMsg}`);
   }
   log(consoleMsg: string): void {
     console.log(consoleMsg);
@@ -22,18 +28,19 @@ export class SimpleLogger implements ILogger {
  * @todo 1: trace sert à passer la stack d'appel, ainsi par défaut, erreur sait quelle est la source (en VBA). En js, on peut faire mieux peut-être?
  * @todo 1: Il faut tout passer par T.log pour avoir la possibilité de balancer l'info sur console ou un fichier
  */
-export class cTest implements ILogger, ITestableClass {
+export class cTest extends SimpleLogger implements IDataLogger, ITestableClass {
   //public fileCopy : boolean = false;  //@todo: implement
-  statusEl: HTMLElement;
   public traceIsOn: boolean = false;
+  private _dataEl: HTMLElement | null = null;
   private errorLevel: ErrorLevel;
   // Build a module specific cTest - usage: private T = new cTest(moduleName);
-  constructor(statusEl: HTMLElement) {
-    this.statusEl = statusEl;
+  constructor(statusEl: HTMLElement | null, dataEl: HTMLElement | null) {
+    super(statusEl);
+    this._dataEl = dataEl;
     this.errorLevel = "OK";
   }
-  log(msg: string) {
-    console.log(msg);
+  set dataElement(el: HTMLElement | null) {
+    this._dataEl = el;
   }
   assert(condition: boolean, msg = "(false)", source = "") {
     if (!condition) throw this.error(`[ASSERT] ${msg}`, source);
@@ -60,11 +67,12 @@ export class cTest implements ILogger, ITestableClass {
     alert(`[ABORT] ${source} ${msg}`);
     throw new Error(msg);
   }
-  userInfo(msg: string) {
-    this.statusEl.innerText = msg;
+  data(msg: string) {
+    if (this._dataEl) this._dataEl.innerText = msg;
+    else super.log(`[Data] ${msg}`);
   }
   // Identifie
-  autotest(): boolean {
+  autoTest(): boolean {
     const msg: string = `Mandel v${this.version(false)} - Status=${this.errorLevel as string}`;
     this.userInfo(msg);
     //setTimeout(() => (status.innerText = ""), 3000);

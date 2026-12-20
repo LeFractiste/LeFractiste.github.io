@@ -10,27 +10,9 @@
  * @todo 3: implement read image meta data and create card (objective: make an image active) - todo: cImage.saveAsImage
  * @todo 3: allow JuliaSet for url ? */
 
-import { FractType, IParams } from "../fractTypes.js";
+import { FractType, IParams, IFractCard, IFractCardIds } from "../fractTypes.js";
 //import { cFractParams } from "../calc/cFractParams"; //utile ?
 
-// IHTMLFractCard: links to HTML container
-export interface IFractCardIds {
-  cardId: string; // must be Fracttype
-  canvasId: string;
-  statusId: string;
-  resetId: string;
-}
-
-// Contains HTML objects of interaction
-export interface IFractCard {
-  // todo: move to fractTypes
-  isOk: boolean;
-  type: FractType;
-  cardEl: HTMLElement;
-  canvasEl: HTMLCanvasElement;
-  resetEl: HTMLElement;
-  statusEl: HTMLElement;
-}
 // Returns pointeurs to the CSS-HTML .cFract-card class
 class cFractCard implements IFractCard {
   isOk: boolean = false;

@@ -13,35 +13,42 @@ import {
   ColorRGBA,
   ITestableGrid,
   IPersistable,
-  IPresent
+  IPresent,
+  PalIndex
 } from "../fractTypes.js";
 import { hexToRGBA } from "./presHelper.js";
 import { PALETTE_DATA } from "../configData.js";
 
 const LUTSIZE = APP_DATA.LUTSIZE;
+
+// #region Class
+
 export class cPalette
   implements IPalette, IPersistable, ITestableGrid<number, ColorRGBA>
 {
   private parent: IPresent;
   public config?: PaletteConfig;
-  public colorBlk: ColorRGBA;
+  public colorBlk: ColorRGBA; // used by cPresent.CalcAt, copied from config
   public colorClose: ColorRGBA;
   // lut: use parent.lut !
 
   constructor(parent: IPresent) {
+    console.log("new cPalette " + parent.the_lut[0]);
     this.parent = parent;
     // First try: defaultdata
-    this.initDefaultPalette(this.parent.lut);
+    this.resetPalette();
     this.config = undefined;
     this.colorBlk = hexToRGBA("#000");
     this.colorClose = hexToRGBA("#fc0");
   }
 
+  // #region initConfig
+
   // Loads an editable palette
   initConfig(presetName: string): void {
     if (presetName === "default") {
       // Computed palette - not editable !
-      this.initDefaultPalette(this.parent.lut);
+      this.resetPalette();
     } else {
       // Editable palette
       const defaultData = PALETTE_DATA[presetName] || PALETTE_DATA["gold"];
@@ -49,32 +56,63 @@ export class cPalette
       this.deserialize(JSON.stringify(defaultData));
       // color conversion
       this.reCalcGrid();
+      console.trace("initConfig  " + this.parent.the_lut[0]);
     }
   }
 
+  // #region initDefaultPalette
+
+  /**
+   * Génère une palette arc-en-ciel / bleu-or fluide par défaut
+   * Évite l'écran noir si aucun PaletteEditor n'est fourni.
+   * @todo 0: récupérer cette palette "Basic" en mode V3=ColorNodes
+   */
+  private resetPalette(): void {
+    const lut: Uint8Array = this.parent.the_lut;
+    if (lut.length !== LUTSIZE * 4) debugger;
+    for (let i = 0; i < LUTSIZE; i++) {
+      const t = i / LUTSIZE;
+      const idx = i * 4;
+      // Dégradé sinusoidal classique (Bleu -> Cyan -> Or -> Rouge)
+      lut[idx] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t))); // R
+      lut[idx + 1] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 2))); // G
+      lut[idx + 2] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 4))); // B
+      lut[idx + 3] = 255; // Alpha
+    }
+    console.trace("reset Palette:  " + this.parent.the_lut[0]);
+  }
+
+  // #region reCalcGrid
+
   /** Algorithme d'interpolation (Linéaire ou Sinusoïdal type Inigo Quilez) vers une LUT RGB */
   public reCalcGrid(): void {
-    if (!this.config) return;
-    const lut = this.parent.lut;
+    if (!this.config) {
+      console.warn("reCalcGrid: config undefined");
+      return;
+    }
+    const lut = this.parent.the_lut;
     // color conversion
     this.colorBlk = hexToRGBA(this.config.colorIn);
     this.colorClose = hexToRGBA(this.config.colorNear);
     // recompute the lut based on config (origin: init or from editor)
     for (let i = 0; i < LUTSIZE; i++) {
-      const t = i / (LUTSIZE - 1); // t=position 0..1
-      const rgb = this.calcAt(t);
+      const rgb = this.calcAt(i);
       /** @todo 1: integration cImage - coller aux IPalette, colorRGBA, ou UInt rapide... */
-      lut[i * 4 + 0] = rgb[0];
-      lut[i * 4 + 1] = rgb[1];
-      lut[i * 4 + 2] = rgb[2];
+      lut[i * 4 + 0] = rgb.r;
+      lut[i * 4 + 1] = rgb.g;
+      lut[i * 4 + 2] = rgb.b;
       lut[i * 4 + 3] = 255;
     }
     /** @todo 0: update */
+    console.trace("cPalette recalcGrid: " + this.parent.the_lut[0]);
   }
 
+  // #region calcAt
+
   /** Compute the RGBA color for a normalized position t [0..1] */
-  public calcAt(t: number): ColorRGBA {
-    if (!this.config) return this.getAt(t);
+  public calcAt(index: number): ColorRGBA {
+    if (!this.config) return this.getAt(index);
+    const t = (index % LUTSIZE) / (LUTSIZE - 1); // t=position 0..1
     const nodes = [...this.config.nodes].sort(
       (a, b) => a.position - b.position
     ); /** @todo 0: config doit rester ordonné et gérer sort */
@@ -104,42 +142,39 @@ export class cPalette
     return { r: r, g: g, b: b, a: 255 };
   }
 
+  // #region getAt
+
   // Read the lut data
-  getAt(index: number): ColorRGBA {
-    const lut = this.parent.lut;
-    const i = 4 * (index % LUTSIZE);
+  getAt(iter: number): ColorRGBA {
+    const lut = this.parent.the_lut;
+    const indexCol = 4 * (iter % LUTSIZE);
     return {
-      r: lut[i + 0],
-      g: lut[i + 1],
-      b: lut[i + 2],
-      a: lut[i + 3]
+      r: lut[indexCol + 0],
+      g: lut[indexCol + 1],
+      b: lut[indexCol + 2],
+      a: lut[indexCol + 3]
     };
   }
 
+  // Computes PalIndex data based on iter
+  getIndex(iter: number): PalIndex {
+    const indexCol: number = iter % LUTSIZE;
+    const thetaGlobal: number = indexCol / LUTSIZE;
+    const thetaLocal: number = 0;
+    const leftNodeLocal: number = 0;
+    const rightNodePosition: number = 0;
+    return { thetaGlobal, thetaLocal, leftNodeLocal, rightNodePosition };
+  }
+
+  // #region serialize
+
+  // Creates the json string - doesn't save config.
   public serialize(): string {
     return JSON.stringify(this.config);
   }
 
+  // Creates config from json
   public deserialize(json: string): void {
     this.config = JSON.parse(json);
-    this.reCalcGrid();
-  }
-
-  /**
-   * Génère une palette arc-en-ciel / bleu-or fluide par défaut
-   * Évite l'écran noir si aucun PaletteEditor n'est fourni.
-   * @todo 0: récupérer cette palette "Basic" en mode V3=ColorNodes
-   */
-  private initDefaultPalette(lut: Uint8Array): void {
-    if (lut.length !== LUTSIZE * 4) debugger;
-    for (let i = 0; i < LUTSIZE; i++) {
-      const t = i / LUTSIZE;
-      const idx = i * 4;
-      // Dégradé sinusoidal classique (Bleu -> Cyan -> Or -> Rouge)
-      lut[idx] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t))); // R
-      lut[idx + 1] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 2))); // G
-      lut[idx + 2] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 4))); // B
-      lut[idx + 3] = 255; // Alpha
-    }
   }
 }

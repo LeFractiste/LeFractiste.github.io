@@ -9,7 +9,7 @@
 import type {
   ComplexPoint,
   PixelPoint,
-  IParent,
+  IFract,
   IParams,
   IDrawOverlay,
   IDrawOptions
@@ -18,11 +18,11 @@ import type {
 /** Fonctions de rendu graphique pour orbites, lignes et rayons externes
  */
 export class cFractDraw implements IDrawOverlay {
-  private parent: IParent;
+  private parent: IFract;
   public drawOptions: IDrawOptions;
   //private ctx:CanvasRenderingContext2D;
   //public drawOptions: DrawOptions;
-  constructor(parent: IParent) {
+  constructor(parent: IFract) {
     this.parent = parent;
     this.drawOptions = {
       lineColor: "#ff0055",

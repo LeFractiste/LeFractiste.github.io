@@ -4,13 +4,13 @@
  * @todo 2: VectorOverlay pour controle de zoom et rotation
  * @todo 2: logic - is this a cFract or agnostic Overlay module ?
  */
-import type { ComplexPoint, PixelPoint, IParent, IDrawOverlay, IDrawOptions } from "../fractTypes.js";
+import type { ComplexPoint, PixelPoint, IFract, IDrawOverlay, IDrawOptions } from "../fractTypes.js";
 /** Fonctions de rendu graphique pour orbites, lignes et rayons externes
  */
 export declare class cFractDraw implements IDrawOverlay {
     private parent;
     drawOptions: IDrawOptions;
-    constructor(parent: IParent);
+    constructor(parent: IFract);
     drawReticle(pix: PixelPoint): void;
     /** Draw fixed points for Julia set */
     drawFixedPointsOverlay(fixedPoints?: ComplexPoint[]): void;

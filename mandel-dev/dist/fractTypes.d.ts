@@ -25,9 +25,13 @@ export interface AppVersionInfo {
 export type ErrorLevel = "OK" | "WARN" | "ERROR" | "STOP";
 export type LogLevel = "ALL" | "NOTRACE" | "NOLOG" | "NOWARN";
 export interface ILogger {
-    statusEl: HTMLElement;
+    set loggerElement(el: HTMLElement | null);
     userInfo(shortMsg: string): void;
     log(consoleMsg: string): void;
+}
+export interface IDataLogger {
+    set dataElement(el: HTMLElement | null);
+    data(shortMsg: string): void;
 }
 export interface ITaskTrack {
     id: string;
@@ -80,10 +84,14 @@ export interface IViewportParams {
 }
 export interface IParams extends IViewportParams, IAlgoParams, PointerEventCallbacks {
 }
+export interface IApp extends ITestableClass {
+    autoTest(): boolean;
+    data(msg: string): void;
+}
 /** Interface d'accès minimal au moteur cFract (parent)
  * @todo 1: move functions to params !
  */
-export interface IParent extends ILogger, ITestableClass {
+export interface IFract extends ILogger, ITestableClass {
     params: IParams;
     calc: ICalc;
     canvas: HTMLCanvasElement;
@@ -96,7 +104,7 @@ export interface IParent extends ILogger, ITestableClass {
         trajectoryColor?: string;
         pointColor?: string;
     };
-    initParent(paletteLut?: Uint8Array, reset?: HTMLElement): void;
+    initFract(paletteLut?: Uint8Array, reset?: HTMLElement): void;
     onUpdate(origin: UpdateOrigin): void;
     /** use onUpdate @deprecated */ render?(): void;
 }
@@ -107,7 +115,7 @@ export interface IPersistable {
 }
 export type TestableFun<In, Out> = (input: In) => Out;
 export interface ITestableClass {
-    autotest(): boolean;
+    autoTest(): boolean;
 }
 export interface ITestableGrid<Index, Out> {
     autoTest?(): boolean;
@@ -137,7 +145,7 @@ export interface Trajectory {
     current: ComplexPoint;
     type: TrajectoryType;
     points?: ComplexPoint[];
-    parent?: IParent;
+    parent?: IFract;
     moveAlong?(stepSize: number, field: (p: ComplexPoint) => ComplexPoint): ComplexPoint;
     draw?(options?: IDrawOptions): void;
 }
@@ -214,11 +222,25 @@ export interface IAgentVision {
     /** 3. Trouve le centre exact du minibrot / point fixe de Julia le plus proche via Newton 2D */
     findLocalAttractor(cInit: ComplexPoint, period: number): ComplexPoint;
 }
+export interface IFractCardIds {
+    cardId: string;
+    canvasId: string;
+    statusId: string;
+    resetId: string;
+}
+export interface IFractCard {
+    isOk: boolean;
+    type: FractType;
+    cardEl: HTMLElement;
+    canvasEl: HTMLCanvasElement;
+    resetEl: HTMLElement;
+    statusEl: HTMLElement;
+}
 export interface IPresent {
     width: number;
     height: number;
     imageBuffer: ImageData;
-    lut: Uint8Array;
+    the_lut: Uint8Array;
     palette: IPalette;
     config: PresentConfig;
     initPalette(paletteName?: string): void;
@@ -291,6 +313,13 @@ export interface PaletteConfig {
     nodes: ColorNode[];
     colorIn: string;
     colorNear: string;
+}
+/** Helper de calcul de palette  */
+export interface PalIndex {
+    thetaGlobal: number;
+    thetaLocal: number;
+    leftNodeLocal: number;
+    rightNodePosition: number;
 }
 export interface IPalette extends ITestableGrid<number, ColorRGBA> {
     config?: PaletteConfig;

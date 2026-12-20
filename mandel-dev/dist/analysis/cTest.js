@@ -3,11 +3,23 @@ import { APP_VERSION } from "../app/version.js";
 ("Report the userInfo to statusEl (in constructor), has autoTest and can have testMode");
 export class SimpleLogger {
     statusEl;
-    constructor(statusEl) {
-        this.statusEl = statusEl;
+    constructor(el) {
+        if (el)
+            this.statusEl = el;
+        else
+            this.statusEl = null;
+    }
+    set loggerElement(el) {
+        if (el)
+            this.statusEl = el;
+        else
+            this.statusEl = null;
     }
     userInfo(shortMsg) {
-        this.statusEl.innerText = shortMsg;
+        if (this.statusEl)
+            this.statusEl.innerText = shortMsg;
+        else
+            console.log(`[UserInfo] $ {shortMsg}`);
     }
     log(consoleMsg) {
         console.log(consoleMsg);
@@ -17,18 +29,19 @@ export class SimpleLogger {
  * @todo 1: trace sert à passer la stack d'appel, ainsi par défaut, erreur sait quelle est la source (en VBA). En js, on peut faire mieux peut-être?
  * @todo 1: Il faut tout passer par T.log pour avoir la possibilité de balancer l'info sur console ou un fichier
  */
-export class cTest {
+export class cTest extends SimpleLogger {
     //public fileCopy : boolean = false;  //@todo: implement
-    statusEl;
     traceIsOn = false;
+    _dataEl = null;
     errorLevel;
     // Build a module specific cTest - usage: private T = new cTest(moduleName);
-    constructor(statusEl) {
-        this.statusEl = statusEl;
+    constructor(statusEl, dataEl) {
+        super(statusEl);
+        this._dataEl = dataEl;
         this.errorLevel = "OK";
     }
-    log(msg) {
-        console.log(msg);
+    set dataElement(el) {
+        this._dataEl = el;
     }
     assert(condition, msg = "(false)", source = "") {
         if (!condition)
@@ -56,11 +69,14 @@ export class cTest {
         alert(`[ABORT] ${source} ${msg}`);
         throw new Error(msg);
     }
-    userInfo(msg) {
-        this.statusEl.innerText = msg;
+    data(msg) {
+        if (this._dataEl)
+            this._dataEl.innerText = msg;
+        else
+            super.log(`[Data] ${msg}`);
     }
     // Identifie
-    autotest() {
+    autoTest() {
         const msg = `Mandel v${this.version(false)} - Status=${this.errorLevel}`;
         this.userInfo(msg);
         //setTimeout(() => (status.innerText = ""), 3000);

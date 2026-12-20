@@ -2,14 +2,14 @@
  *  Classe de metadonnées pour le calcul : seule source de donnée pour le calcul !  (il manque des paramètres encore)
  */
 
-import { IParams, ComplexPoint, PixelPoint, IParent, FractType } from "../fractTypes.js";
+import { IParams, ComplexPoint, PixelPoint, IFract, FractType } from "../fractTypes.js";
 import { cUtils } from "../calc/utils.js";
 
 // #region cFractParams
 
 // cFractparams : paramètres du calcul asynchrone
 export class cFractParams implements IParams {
-  private parent: IParent; // utilisé pour l'affichage sans event
+  private parent: IFract; // utilisé pour l'affichage sans event
   public center: ComplexPoint; //controled property
   public dirty: boolean;
   public type: FractType;
@@ -23,7 +23,7 @@ export class cFractParams implements IParams {
   public angleDeg: number = 0.0;
   // #region constructor
 
-  constructor(typeName: string, parent: IParent) {
+  constructor(typeName: string, parent: IFract) {
     this.parent = parent;
     const defaultType: FractType = "MANDELBROT";
     const testType: string = typeName.toUpperCase();

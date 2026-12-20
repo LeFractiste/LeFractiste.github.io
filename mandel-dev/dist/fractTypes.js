@@ -14,7 +14,7 @@ export const APP_DATA = {
     /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
     PAYLOAD_SIZE: 5,
     /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
-    LUTSIZE: 256,
+    LUTSIZE: 64, //256 is nice
     small_diameter: 10,
     handle_diameter: 20
 };

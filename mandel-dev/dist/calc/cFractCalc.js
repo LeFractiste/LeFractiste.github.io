@@ -225,7 +225,7 @@ export class cFractCalc {
         }
         // Appel direct WebAssembly, qui calcule dans le buffer partagé
         const options = this.options;
-        console.log(JSON.stringify(options));
+        // console.log(JSON.stringify(options));
         this.wasmEngine.compute_generic(options.isJulia, options.juliaC_re, options.juliaC_im, options.center_re, options.center_im, options.span_re, options.span_im, options.iterMax, options.r2max, options.rustMode);
         /* buffer déjà récupéré dans this._buffer
         const rawPtr: number = this.wasmEngine.buffer_ptr(); // Float32 Wasm

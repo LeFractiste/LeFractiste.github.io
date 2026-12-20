@@ -30,10 +30,11 @@ export class cPresent {
     palette;
     config;
     // colors LookUp Table
-    lut;
+    the_lut;
     pixelsBlkDist; //for calcAt: to extend colorBlk
     pixelsCloseDist; //for calcAt: limit for colorClose
     constructor(parent) {
+        console.log("new cPresent");
         this.parent = parent;
         this.width = parent.canvas.width;
         this.height = parent.canvas.height;
@@ -47,15 +48,16 @@ export class cPresent {
             phase: 0
         };
         // LUT de LUTSIZE couleurs x 4 canaux (RGBA)
-        this.lut = new Uint8Array(LUTSIZE * 4);
+        this.the_lut = new Uint8Array(LUTSIZE * 4);
         // Initialize la LUT
         this.palette = new cPalette(this);
         this.pixelsBlkDist = this.parent.params.getPixelSize() * this.config.distCorrection;
         this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
     }
     // #region initPalette
-    // Initialisation complémentaire
+    // Initialisation complémentaire, par une palette pré-enregistrée
     initPalette(paletteName = "gold") {
+        console.trace("cPresent.initPalette  " + this.the_lut[0]);
         this.config.paletteName = paletteName;
         this.palette.initConfig(paletteName);
     }
@@ -64,14 +66,17 @@ export class cPresent {
      * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)
      */
     updatePalette(lookUpTable) {
+        console.trace("updataPalette");
         if (!lookUpTable)
             return;
         if (lookUpTable.length === LUTSIZE * 4) {
-            this.lut = lookUpTable;
+            this.the_lut = lookUpTable;
         }
         else {
             // Sécurité si la taille reçue diffère
-            this.lut.set(lookUpTable); /** @todo 0: que fait Int8Array.set ? 256-->1024 : la doc dit injecte 1/4. Le code semble injecter 4 fois. */
+            console.warn("updatePalette: Incorrect lut size");
+            this.the_lut.set(lookUpTable); /** @todo 0: que fait Int8Array.set ? 256-->1024 : la doc dit injecte 1/4. Le code semble injecter 4 fois. */
+            // rendering
             this.parent.onUpdate("PALETTE"); // in return, parent calls reCalcGrid
         }
     }
@@ -95,10 +100,10 @@ export class cPresent {
     /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
      */
     reCalcGrid(wasmFloatBuffer, iterMax = this.parent.params.iterMax) {
+        console.log("cPresent.reCalcGrid");
         const pixels = this.imageBuffer.data;
         this.pixelsBlkDist = this.parent.params.getPixelSize();
         this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;
-        const lutSize = this.lut.length / 4;
         for (let pixIndex = 0; pixIndex < this.width * this.height; pixIndex++) {
             const payloadIdx = pixIndex * PAYLOAD_SIZE;
             const iter = wasmFloatBuffer[payloadIdx];
@@ -113,9 +118,9 @@ export class cPresent {
     }
     // #region CalcAt
     // Color related to a given fractal iteration
-    calcAt(iter, dist, iterMax) {
+    calcAt(iter, dist, iterMax = this.parent.params.iterMax) {
         // interior
-        if (iter >= this.parent.params.iterMax)
+        if (iter >= iterMax)
             // Intérieur de l'ensemble : NOIR OPAQUE
             return this.palette.colorBlk;
         // close
@@ -123,12 +128,13 @@ export class cPresent {
             return dist > this.pixelsBlkDist ? this.palette.colorClose : this.palette.colorBlk;
         // Extérieur : Mappage sur la LUT via le modulo
         const lutIdx = Math.floor(iter % LUTSIZE) * 4;
-        return {
-            r: this.lut[lutIdx],
-            g: this.lut[lutIdx + 1],
-            b: this.lut[lutIdx + 2],
+        const color = {
+            r: this.the_lut[lutIdx],
+            g: this.the_lut[lutIdx + 1],
+            b: this.the_lut[lutIdx + 2],
             a: 255
         };
+        return color;
     } // no onUpdate !
     // #region  distToImage
     /** Rendu de la matrice de distances DEM @deprecated  */

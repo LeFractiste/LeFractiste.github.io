@@ -55,12 +55,6 @@ export class PaletteEditorV3 {
         this.rebuildLUT(); /** calls onChange - @todo: move to cImage? */
         this.updateGradientVisual();
     }
-    /** @deprecated use palette.serialize*/
-    serialize() {
-        return "";
-    }
-    /** @deprecated */
-    deserialize(json) { }
     // #region RenderUI
     /** Génère le HTML minimaliste de l'éditeur
      *  @todo 1: édition de colorNode.color par popup sur handle voire un pixel de cFract

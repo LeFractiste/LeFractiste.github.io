@@ -1,7 +1,7 @@
 /** calc/cFractParam.ts - V0.4 - Copyright LeFractiste 2026
  *  Classe de metadonnées pour le calcul : seule source de donnée pour le calcul !  (il manque des paramètres encore)
  */
-import { IParams, ComplexPoint, PixelPoint, IParent, FractType } from "../fractTypes.js";
+import { IParams, ComplexPoint, PixelPoint, IFract, FractType } from "../fractTypes.js";
 export declare class cFractParams implements IParams {
     private parent;
     center: ComplexPoint;
@@ -14,7 +14,7 @@ export declare class cFractParams implements IParams {
     r2Max: number;
     juliaC: ComplexPoint;
     angleDeg: number;
-    constructor(typeName: string, parent: IParent);
+    constructor(typeName: string, parent: IFract);
     /**  */
     toMetadata(): string;
     /** Clonage de l'objet //not used

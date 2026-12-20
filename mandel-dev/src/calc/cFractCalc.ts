@@ -5,7 +5,7 @@ console.trace("loading:", "cFractCalc.ts");
 import {
   ComplexPoint,
   PixelPoint,
-  IParent,
+  IFract,
   IParams,
   CalcMode,
   ICalc,
@@ -59,7 +59,7 @@ class CalcOptions {
 
 /** cFractCalc: Expose compute algorithms and Wasm bridge */
 export class cFractCalc implements ICalc {
-  private parent: IParent;
+  private parent: IFract;
   private options: CalcOptions;
   private isBusy: boolean = false;
   public autoCalc: boolean;
@@ -73,7 +73,7 @@ export class cFractCalc implements ICalc {
   // private Z0buffer: ComplexPoint[] = [];
   /* cFractCalc : fast constructor - call async initCalc() to complete.
      Rendering: calcFull --> calcBuffer --> cImage --> display */
-  constructor(parent: IParent) {
+  constructor(parent: IFract) {
     this.parent = parent;
     // Get all options - do not use anything else, update excepted
     this.mode = "DIRECT"; //first try
@@ -255,7 +255,7 @@ export class cFractCalc implements ICalc {
     }
     // Appel direct WebAssembly, qui calcule dans le buffer partagé
     const options = this.options;
-    console.log(JSON.stringify(options));
+    // console.log(JSON.stringify(options));
     this.wasmEngine.compute_generic(
       options.isJulia,
       options.juliaC_re,

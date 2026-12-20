@@ -13,18 +13,16 @@ function updateAppStatusBar(msg, c, px, py) {
 }
 // #region reporting
 import { cTest } from "../analysis/cTest.js";
-let T;
 const statusEl = document.getElementById("appStatus");
-if (statusEl)
-    T = new cTest(statusEl);
-else
-    throw new Error("UX error: statusEl");
+const dataEl = document.getElementById("debugData");
+var T = new cTest(statusEl, dataEl);
 // Global debug class
 // #region import
 T.userInfo("Loading: files");
+console.log(`=== App Start ==== ${new Date()}`);
 import { cFract } from "./cFract.js"; // main Object
 import { bindClickEvent } from "./inputRouter.js";
-import { PaletteEditorV3 } from "../pres/paletteEditorV3.js";
+import { PaletteEditor } from "../pres/paletteEditor.js";
 // import { analysis_test } from "../analysis/analysis.js"; /** untested */
 T.userInfo("Compiling...");
 // #region class: AppDev
@@ -34,19 +32,24 @@ class AppDev {
     palette;
     constructor() {
         T.userInfo("Loading...");
-        this.mandel = new cFract("mandelCanvas", "MANDELBROT", "mandelStatus", "btnResetMandel");
+        this.mandel = new cFract(this, "mandelCanvas", "MANDELBROT", "mandelStatus", "btnResetMandel");
         // this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
         // Initialiser l'éditeur de Palette V2/V3 et son callback
         try {
-            this.palette = new PaletteEditorV3("paletteContainer", this.mandel.present.palette);
+            this.palette = new PaletteEditor("paletteContainer", this.mandel.present.palette);
         }
-        catch (e) { }
+        catch (e) {
+            T.warn(`Erreur palette: ${e}`, "AppDev");
+        }
         // testEventListener(); // @todo 2: vider!
         // Done
         T.userInfo("Loaded");
     }
-    autotest() {
-        const result = this.mandel.autotest();
+    data(msg) {
+        T.data(msg);
+    }
+    autoTest() {
+        const result = this.mandel.autoTest();
         return result;
     }
 }
@@ -57,9 +60,10 @@ async function initApp() {
     // Amorce de chaque cFract autonome
     app = new AppDev();
     window.debugApp = app;
-    await app.mandel.initParent();
+    window.debugLut = app.mandel.present.the_lut;
+    await app.mandel.initFract();
     if (app.julia) {
-        await app.julia.initParent();
+        await app.julia.initFract();
         app.mandel.lockedJulia = app.julia;
     }
     // Start palette callback
@@ -77,7 +81,7 @@ async function initApp() {
     T.userInfo("Ready for zoom !");
     // bouton Test
     bindClickEvent("btnTest", () => {
-        const result = app.autotest();
+        const result = app.autoTest();
         const msg = `Logging data: ${result ? "On" : "Off"}`;
         console.log(msg);
         T.userInfo(msg);

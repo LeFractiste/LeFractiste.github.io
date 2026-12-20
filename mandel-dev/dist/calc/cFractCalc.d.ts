@@ -1,4 +1,4 @@
-import { ComplexPoint, PixelPoint, IParent, CalcMode, ICalc, CalcOut } from "../fractTypes.js";
+import { ComplexPoint, PixelPoint, IFract, CalcMode, ICalc, CalcOut } from "../fractTypes.js";
 /** cFractCalc: Expose compute algorithms and Wasm bridge */
 export declare class cFractCalc implements ICalc {
     private parent;
@@ -10,7 +10,7 @@ export declare class cFractCalc implements ICalc {
     private wasmEngine;
     private wasmMemory;
     private _calcBuffer;
-    constructor(parent: IParent);
+    constructor(parent: IFract);
     initEngine(): Promise<void>;
     get wasmActive(): boolean;
     get calcBuffer(): Float32Array;

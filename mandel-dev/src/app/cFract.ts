@@ -35,7 +35,7 @@ console.trace("loading:", "cFract.ts");
 import init, { MandelEngine } from "../../pkg/rust_m.js";
 import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
-import { IFractCard, IHTMLSetupOptions, setupFractalCanvas } from "../app/cFractHtml.js";
+import { IHTMLSetupOptions, setupFractalCanvas } from "../app/cFractHtml.js";
 import { cFractParams } from "../calc/cFractParams.js";
 import { cFractDraw } from "../pres/fractDraw.js"; //virer
 import { cUtils } from "../calc/utils.js";
@@ -45,17 +45,19 @@ import { colorRGBAtoHex } from "../pres/presHelper.js";
 import {
   ComplexPoint,
   PixelPoint,
-  IParent,
+  IFract,
   IParams,
   CalcOut,
   ColorRGBA,
   IPointerRouter,
   PointerEventCallbacks,
+  IApp,
   UpdateOrigin
 } from "../fractTypes.js";
 
 // #region CFRACT
-export class cFract extends SimpleLogger implements IParent {
+export class cFract extends SimpleLogger implements IFract {
+  private parent: IApp;
   public canvas: HTMLCanvasElement;
   public ctx: CanvasRenderingContext2D;
   public present: cPresent;
@@ -68,7 +70,7 @@ export class cFract extends SimpleLogger implements IParent {
   //public statusId: string;
   private resetEl: HTMLElement;
   // special points
-  public lockedJulia: IParent | null = null; // close minibrot in analysis
+  public lockedJulia: IFract | null = null; // close minibrot in analysis
   public cDeep: ComplexPoint = { re: 0.0, im: 0.0 }; // hoverPoint
   public orbit: ComplexPoint[] = [this.cDeep]; // related orbit
   public fixedPoints: ComplexPoint[] = []; // for Julia
@@ -77,12 +79,18 @@ export class cFract extends SimpleLogger implements IParent {
     return this._params as IParams;
   }
 
-  constructor(canvasId: string, type = "MANDELBROT", statusId: string, resetId: string) {
-    statusEl: HTMLElement;
+  constructor(
+    parent: IApp,
+    canvasId: string,
+    type = "MANDELBROT",
+    statusId: string,
+    resetId: string
+  ) {
     const statusEl = document.getElementById(statusId) as HTMLElement;
     if (!statusEl) debugger;
     super(statusEl);
     super.userInfo("Loading...");
+    this.parent = parent;
     this.resetEl = document.getElementById(resetId) as HTMLElement;
     if (!this.resetEl) throw new Error(`Button #${resetId} introuvable`);
     this.canvas = document.getElementById(canvasId) as HTMLCanvasElement;
@@ -92,18 +100,18 @@ export class cFract extends SimpleLogger implements IParent {
     this._params = new cFractParams(type, this);
 
     // Crée cImage / pres
-    this.present = new cPresent(this as IParent); //passer canvas et déléguer DrawOverlay ?
+    this.present = new cPresent(this as IFract); //passer canvas et déléguer DrawOverlay ?
 
     // Crée calc - sans calcul
-    this.calc = new cFractCalc(this as IParent);
-    this.draw = new cFractDraw(this as IParent);
+    this.calc = new cFractCalc(this as IFract);
+    this.draw = new cFractDraw(this as IFract);
     this.inputRouter = new PointerRouter(this.canvas);
   }
 
   // #region Init
 
   // Launch the objet: calc, render, palette and events
-  async initParent(paletteLut?: Uint8Array): Promise<void> {
+  async initFract(paletteLut?: Uint8Array): Promise<void> {
     // initialiser tout sauf calc
     // present and palette
     if (paletteLut) this.present.updatePalette(paletteLut);
@@ -117,7 +125,7 @@ export class cFract extends SimpleLogger implements IParent {
     this.inputRouter.bindDOMEvents(cb, this.resetEl);
   }
   // Test
-  autotest(): boolean {
+  autoTest(): boolean {
     // Toggle testMode, for test point on Hoover
     this.testMode = !this.testMode;
     const result: boolean = this.testMode;
@@ -137,6 +145,7 @@ export class cFract extends SimpleLogger implements IParent {
           this.lockedJulia.orbit = this.orbit; /** @todo 0: retest this ! */
         }
         if (this.testMode) {
+          // Affichage de données dans debugData
           const testIter: CalcOut = this.calc.getAt(px);
           const testRgba: ColorRGBA = this.present.getAt(px);
           const colIter: ColorRGBA = this.present.calcAt(
@@ -144,11 +153,12 @@ export class cFract extends SimpleLogger implements IParent {
             testIter.dist,
             this._params.iterMax
           );
-          const msg = `iter: ${testIter.iter}, dist:${testIter.dist} rgb=${colorRGBAtoHex(testRgba)}->${colorRGBAtoHex(colIter)}`;
-          console.log(msg);
-        }
+          const colPal: ColorRGBA = this.present.palette.getAt(testIter.iter);
+          const msg = `iter: ${testIter.iter}, dist:${testIter.dist.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
+          this.parent.data(msg);
+        } else this.parent.data(""); // clean debugData area
         this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
-        this.render();
+        this.onUpdate("DRAW");
       },
       // CLIC : Sélectionne ou fixe un point
       onClick: (px: PixelPoint) => {

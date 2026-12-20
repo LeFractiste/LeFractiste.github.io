@@ -7,7 +7,7 @@
 // #region Imports & Index
 import { cUtils } from "../calc/utils.js";
 import { t_externalRay } from "./externalRay.js";
-import type { ComplexPoint, PointAnalysisResult, IParent } from "../fractTypes.js";
+import type { ComplexPoint, PointAnalysisResult, IFract } from "../fractTypes.js";
 import {
   analyzePointMath,
   findMinibrotCenterMath,
