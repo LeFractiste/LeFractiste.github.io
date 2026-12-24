@@ -117,11 +117,13 @@ export async function imgSrv(containerId: string = "main"): Promise<void> {
   T.userInfo("Step 4: Query url and computes");
   const queryParams: QueryParams = HTML_getParamsFromURL();
   mandel.params.updateFromQuery(queryParams);
-  await mandel.initFract(null, true, false); // no events, calc, render
+  await mandel.initFract(null, true, true); // no events, no calc
   T.userInfo("Step 5: Updates url in case");
   HTML_updateURLfromParams(mandel.params);
-  T.userInfo("Done");
+  T.userInfo("Step 6: Computes !");
   mandel.onUpdate("PARAMS");
+  T.userInfo("Step 7: Writes analysis");
+  T.userInfo("Done");
   (window as any).debugFract = mandel;
 }
 
