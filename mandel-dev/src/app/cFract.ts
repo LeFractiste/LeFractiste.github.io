@@ -140,6 +140,7 @@ export class cFract extends SimpleLogger implements IFract {
   }
 
   // #region Events-UX
+
   // Câblage des PointerEventCallbacks
   genCbEvents(): PointerEventCallbacks {
     const callbacks: PointerEventCallbacks = {
@@ -200,6 +201,7 @@ export class cFract extends SimpleLogger implements IFract {
   }
 
   // #region RENDER-SM
+
   // Update State Machine: multiple entries sequence (no break)
   public onUpdate(origin: UpdateOrigin): void {
     const cFP = this._params;
@@ -264,20 +266,16 @@ export class cFract extends SimpleLogger implements IFract {
   // Display the cfract state
   displayState(action: string, c?: ComplexPoint, pix?: PixelPoint, msg2?: string): void {
     // Prepare display msg
-    const cF = this;
-    const cFP = this._params;
-    //const spyImage = cF.cImage.imageData.data.subarray(0, 5).join(","); //move to spy()
-    //const spyWasmPayload = cF.calc.calcBuffer;
     let msg = action;
     /* if (cF.params.isJulia) {
-      msg += ` | JuliaC: ${cUtils.complexToString(cFP.juliaC)}\n`;
+      msg += ` | JuliaC: ${cUtils.complexToString(this._params.juliaC)}\n`;
     } */
     if (c) msg += ` ${cUtils.complexToString(c)}`;
     if (pix) {
       msg += ` | px=${Math.floor(pix.x)} py=${Math.floor(pix.y)}`;
     }
-    // msg += ` | dia=${cFP.dia.toExponential(1)}`;
-    // msg += ` | calc: ${cF.calc.calcCount}`;
+    // msg += ` | dia=${this._params.dia.toExponential(1)}`;
+    // msg += ` | calc: ${this.calc.calcCount}`;
     if (msg2) msg += " | " + msg2;
     // Display to cFract status:
     this.userInfo(msg);

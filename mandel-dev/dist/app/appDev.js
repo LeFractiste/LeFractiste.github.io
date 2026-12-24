@@ -98,6 +98,8 @@ export async function imgSrv(containerId = "main") {
     T.userInfo("Step 5: Updates url in case");
     HTML_updateURLfromParams(mandel.params);
     T.userInfo("Done");
+    mandel.onUpdate("PARAMS");
+    window.debugFract = mandel;
 }
 // #region initApp
 /** Application 1: démarrage de mandel (et Julia, et paletteEditor)

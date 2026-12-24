@@ -98,8 +98,8 @@ export function setupFractalCanvas(options: CardOptions): IFractCard {
 } */
 // Lit les paramètres dans l'url, et modifie params (en direct)
 export function HTML_getParamsFromURL() {
-    const hash = window.location.hash.substring(1);
-    const paramsData = new URLSearchParams(hash);
+    const query = window.location.search;
+    const paramsData = new URLSearchParams(query);
     const re = parseFloat(paramsData.get("re") || "-0.75"); //centreRe
     const im = parseFloat(paramsData.get("im") || "0.0"); //centreIm
     const dia = parseFloat(paramsData.get("dia") || "2.25"); //dia

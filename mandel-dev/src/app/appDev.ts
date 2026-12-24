@@ -121,6 +121,8 @@ export async function imgSrv(containerId: string = "main"): Promise<void> {
   T.userInfo("Step 5: Updates url in case");
   HTML_updateURLfromParams(mandel.params);
   T.userInfo("Done");
+  mandel.onUpdate("PARAMS");
+  (window as any).debugFract = mandel;
 }
 
 // #region initApp
