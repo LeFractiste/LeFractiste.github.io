@@ -8,6 +8,14 @@
  * V1.0: homogène et global
  * Accès des sous-classes via IParent et IParams. Eviter les accès profonds !
  */
+export interface CardOptions {
+    cardId: string;
+    type?: FractType;
+    width?: number;
+    height?: number;
+    showControls?: boolean;
+    showStatusBar?: boolean;
+}
 export declare const APP_DATA: {
     /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
     PAYLOAD_SIZE: number;
@@ -15,6 +23,7 @@ export declare const APP_DATA: {
     LUTSIZE: number;
     small_diameter: number;
     handle_diameter: number;
+    cardDefault: CardOptions;
 };
 export interface AppVersionInfo {
     version: string;
@@ -58,6 +67,7 @@ export interface PixelPoint {
 }
 export type FractType = "MAIN" | "MANDELBROT" | "JULIA";
 export type CalcMode = "DIRECT" | "DEM";
+export type AppInfo = (msg: string) => void;
 /** Defines the shared parameters
  * @todo 2: add width/height and r2max/iterMax
  * */
@@ -81,7 +91,14 @@ export interface IViewportParams {
     pix2c(pix: PixelPoint): ComplexPoint;
     c2pix(c: ComplexPoint): PixelPoint;
     getPixelSize(pix?: PixelPoint): number;
+    updateFromQuery(query: QueryParams): void;
 }
+export type QueryParams = {
+    typeName: string;
+    re: number;
+    im: number;
+    dia: number;
+};
 export interface IParams extends IViewportParams, IAlgoParams, PointerEventCallbacks {
 }
 export interface IApp extends ITestableClass {
@@ -104,7 +121,7 @@ export interface IFract extends ILogger, ITestableClass {
         trajectoryColor?: string;
         pointColor?: string;
     };
-    initFract(paletteLut?: Uint8Array, reset?: HTMLElement): void;
+    initFract(paletteLut: Uint8Array | null | undefined, noEvents?: boolean): void;
     onUpdate(origin: UpdateOrigin): void;
     /** use onUpdate @deprecated */ render?(): void;
 }
@@ -123,7 +140,6 @@ export interface ITestableGrid<Index, Out> {
     setAt?(index: Index, value: Out): void;
 }
 export interface ICalc extends ITestableGrid<PixelPoint, CalcOut> {
-    autoCalc: boolean;
     calcCount: number;
     calcBuffer: Float32Array;
     wasmActive: boolean;
@@ -230,7 +246,6 @@ export interface IFractCardIds {
 }
 export interface IFractCard {
     isOk: boolean;
-    type: FractType;
     cardEl: HTMLElement;
     canvasEl: HTMLCanvasElement;
     resetEl: HTMLElement;

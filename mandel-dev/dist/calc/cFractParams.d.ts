@@ -1,7 +1,7 @@
 /** calc/cFractParam.ts - V0.4 - Copyright LeFractiste 2026
  *  Classe de metadonnées pour le calcul : seule source de donnée pour le calcul !  (il manque des paramètres encore)
  */
-import { IParams, ComplexPoint, PixelPoint, IFract, FractType } from "../fractTypes.js";
+import { IParams, ComplexPoint, PixelPoint, IFract, FractType, QueryParams } from "../fractTypes.js";
 export declare class cFractParams implements IParams {
     private parent;
     center: ComplexPoint;
@@ -31,6 +31,7 @@ export declare class cFractParams implements IParams {
     get span(): ComplexPoint;
     setCenter(c: ComplexPoint): void;
     setVector(dia: number, angleDeg?: number): void;
+    updateFromQuery(queryParams: QueryParams): void;
     pix2c(point: PixelPoint): ComplexPoint;
     c2pix(c: ComplexPoint): PixelPoint;
     getPixelSize(pix?: PixelPoint): number;

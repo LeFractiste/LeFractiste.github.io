@@ -2,7 +2,15 @@
  *  Classe de metadonnées pour le calcul : seule source de donnée pour le calcul !  (il manque des paramètres encore)
  */
 
-import { IParams, ComplexPoint, PixelPoint, IFract, FractType } from "../fractTypes.js";
+import {
+  IParams,
+  ComplexPoint,
+  PixelPoint,
+  IFract,
+  FractType,
+  QueryParams,
+  APP_DATA
+} from "../fractTypes.js";
 import { cUtils } from "../calc/utils.js";
 
 // #region cFractParams
@@ -25,12 +33,11 @@ export class cFractParams implements IParams {
 
   constructor(typeName: string, parent: IFract) {
     this.parent = parent;
-    const defaultType: FractType = "MANDELBROT";
     const testType: string = typeName.toUpperCase();
-    this.type = (testType as FractType) || defaultType;
+    this.type = (testType as FractType) || APP_DATA.cardDefault.type; // MANDELBROT
     this.center = this.isJulia ? { re: 0.0, im: 0.0 } : { re: -0.7, im: 0.0 };
     this.dia = 2.25; // 2.25
-    this.iterMax = typeName === defaultType ? 300 : 100;
+    this.iterMax = this.isJulia ? 100 : 300;
     this.r2Max = 100000.0;
     // Toujours initialisé pour satisfaire Rust-M même en Mandelbrot
     this.juliaC = { re: -0.7, im: 0.27015 };
@@ -65,7 +72,7 @@ export class cFractParams implements IParams {
     return this.type as string;
   }
   // Sets dirty and launches new rendering
-  setDirty(value: boolean) {
+  setDirty(value: boolean): void {
     this.dirty = value;
     if (value) this.parent.onUpdate("PARAMS");
   }
@@ -73,12 +80,12 @@ export class cFractParams implements IParams {
   get isJulia(): boolean {
     return this.type === "JULIA";
   }
-  setJuliaC(juliaC: ComplexPoint) {
+  setJuliaC(juliaC: ComplexPoint): void {
     this.juliaC = juliaC;
     this.setDirty(true);
   }
   // Changes the size (not be used now !!!)
-  setSize(size: PixelPoint) {
+  setSize(size: PixelPoint): void {
     this.size = size;
     this.aspectRatio = size.y / size.x;
     this.setDirty(true);
@@ -93,14 +100,22 @@ export class cFractParams implements IParams {
     }
   }
   // New center value
-  public setCenter(c: ComplexPoint) {
+  public setCenter(c: ComplexPoint): void {
     this.center = c;
     this.setDirty(true);
   }
   // Vector: diameter and rotation angle in deg
-  setVector(dia: number, angleDeg: number = 0.0) {
+  public setVector(dia: number, angleDeg: number = 0.0): void {
     this.dia = dia;
     this.angleDeg = angleDeg;
+    this.setDirty(true);
+  }
+
+  // Update from URL
+  public updateFromQuery(queryParams: QueryParams): void {
+    this.type = queryParams.typeName as FractType | "MANDELBROT";
+    this.center = { re: queryParams.re, im: queryParams.im };
+    this.dia = queryParams.dia;
     this.setDirty(true);
   }
 
@@ -125,6 +140,8 @@ export class cFractParams implements IParams {
     const span: ComplexPoint = this.span;
     return span.re / this.size.x;
   }
+
+  // #region onEvents
 
   // PAN (Glisser) : Déplace le centre
   onDrag(deltaPx: PixelPoint): void {

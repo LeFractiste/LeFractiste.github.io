@@ -1,8 +1,8 @@
 // Build info
 export const APP_VERSION = {
-    version: "4.8.4.",
-    buildDate: "2026-11-11",
-    gitTag: "branch: palette - refactored and compiled - cPresent, cPalette, cControlPoint, APP_DATA", // À synchroniser avec `git describe --tags`
+    version: "4.9.0.",
+    buildDate: "2026-12-24",
+    gitTag: "branch: palette - added AppSrv and changed App launch interface - ready for test", // À synchroniser avec `git describe --tags`
     environment: "development"
 };
 //# sourceMappingURL=version.js.map

@@ -10,13 +10,23 @@
  * @todo 3: implement read image meta data and create card (objective: make an image active) - todo: cImage.saveAsImage
  * @todo 3: allow JuliaSet for url ? */
 
-import { FractType, IParams, IFractCard, IFractCardIds } from "../fractTypes.js";
+import {
+  FractType,
+  IParams,
+  IFractCard,
+  IFractCardIds,
+  CardOptions,
+  QueryParams,
+  APP_DATA
+} from "../fractTypes.js";
 //import { cFractParams } from "../calc/cFractParams"; //utile ?
 
+// #region cFractCard
+
 // Returns pointeurs to the CSS-HTML .cFract-card class
-class cFractCard implements IFractCard {
+export class cFractCard implements IFractCard {
   isOk: boolean = false;
-  type!: FractType; // ! to shut-up the compiler: a block try can fail to set a value
+  //type!: FractType; // ! to shut-up the compiler: a block try can fail to set a value
   cardEl!: HTMLElement;
   canvasEl!: HTMLCanvasElement;
   statusEl!: HTMLElement;
@@ -26,7 +36,7 @@ class cFractCard implements IFractCard {
       const card = document.getElementById(cardId);
       if (!card) throw new Error(`Element #${cardId} not found`);
       const fType: string = card.dataset.type!.toUpperCase();
-      this.type = (fType as FractType) || "MANDELBROT";
+      //this.type = (fType as FractType) || "MANDELBROT";
       this.cardEl = card;
       this.canvasEl = card.querySelector(".cfract-canvas") as HTMLCanvasElement;
       this.statusEl = card.querySelector(".cfract-status") as HTMLElement;
@@ -41,57 +51,34 @@ class cFractCard implements IFractCard {
     }
   }
 }
-// IHTMLSetupOptions: contents of HTML container
-export interface IHTMLSetupOptions {
-  containerId: string;
-  width?: number;
-  height?: number;
-  showControls?: boolean; //non implémenté?
-  showStatusBar?: boolean; //true
-}
-// IHTMLSearchOptions: data for URL (Mandelbrot only)
-export type HTMLSearchOptions = {
-  typeName: string; //Mandelbrot!
-  re: number;
-  im: number;
-  dia: number;
-  //pal?: string; //à faire: nom de palette
-};
 
-// Prepares the list of Ids for cFractCard and builds HTML code
-class cFractCardIds implements IFractCardIds {
-  cardId: string;
-  type: FractType;
-  canvasId: string;
-  statusId: string;
-  resetId: string;
-  constructor(cardId: string) {
-    this.cardId = cardId;
-    this.type = (cardId.toUpperCase() as FractType) || "MANDELBROT";
-    this.canvasId = `${cardId}-canvas`;
-    this.statusId = `${cardId}-statusBar`;
-    this.resetId = `${cardId}-resetBtn`;
-  }
-  buildHTMLcode(options: IHTMLSetupOptions): string {
-    const { width = 800, height = 600, showStatusBar = true } = options;
-    return `
-    <div class="cfract-card" id="${this.cardId}" data-type=${this.type as string}>
-      <h4>
+// #region helpers
+
+// builds HTML code for cFract-card
+export function HTML_getCardHTML(options: CardOptions = APP_DATA.cardDefault): string {
+  const { cardId = "mandel", width = 800, height = 600, showStatusBar = true } = options;
+  const type = (cardId.toUpperCase() as FractType) || "MANDELBROT";
+  const canvasId = `${cardId}-canvas`;
+  const statusId = `${cardId}-statusBar`;
+  const resetId = `${cardId}-resetBtn`;
+  return `
+      <!-- Generated html, cFract-card V1 -->
+      <div class="cfract-card" id="${cardId}" data-type=${type as string}>
+      <h3>
         <span>Plan de Mandelbrot</span>
-         <button id="${this.resetId}" style="font-size: 11px">Reset Zoom</button>
-      </h4>
+         <button class="cfract-reset" id="${resetId}" style="font-size: 11px">Reset Zoom</button>
+      </h3>
       <div class="cfract-canvas-wrapper">
-        <canvas class="cfract-canvas" id="${this.canvasId}" width="${width}" height="${height}"></canvas>
+        <canvas class="cfract-canvas" id="${canvasId}" width="${width}" height="${height}"></canvas>
       </div>
-      ${showStatusBar ? `<div class="cfract-status" id="${this.statusId}">Initialisation...</div>` : ""}
+      ${showStatusBar ? `<div class="cfract-status" id="${statusId}">Initialisation...</div>` : ""}
     </div>
   `;
-  }
 }
 
 /** Initialise le div html avec canvas, boutons, statusBar,...
- * @todo: bouton ZoomReset serait ajouté par le constructeur de cFract ?  (ici canvas minimum) */
-export function setupFractalCanvas(options: IHTMLSetupOptions): IFractCard {
+ *: bouton ZoomReset serait ajouté par le constructeur de cFract ?  (ici canvas minimum) 
+export function setupFractalCanvas(options: CardOptions): IFractCard {
   const { containerId, width = 800, height = 600, showStatusBar = true } = options;
   const ftype: FractType = (containerId as FractType) || "MANDELBROT";
   const container = document.getElementById(containerId);
@@ -121,22 +108,26 @@ export function setupFractalCanvas(options: IHTMLSetupOptions): IFractCard {
     statusEl: statusEl,
     resetEl: resetEl
   };
-}
+} */
 
 // Lit les paramètres dans l'url, et modifie params (en direct)
-export function getParamsFromURL(): URLSearchParams {
+export function HTML_getParamsFromURL(): QueryParams {
   const hash = window.location.hash.substring(1);
   const paramsData = new URLSearchParams(hash);
   const re: number = parseFloat(paramsData.get("re") || "-0.75") as number; //centreRe
   const im: number = parseFloat(paramsData.get("im") || "0.0") as number; //centreIm
   const dia: number = parseFloat(paramsData.get("dia") || "2.25") as number; //dia
-  return paramsData;
+  return { typeName: "MANDELBROT", re, im, dia };
 }
 
 // todo 2: Updates URL with (some) params
-export function updateURLfromParams(params: IParams): void {
-  const data = `re=${params.center.re},im=${params.center.im},dia=${params.dia}`;
-  // update url
+export function HTML_updateURLfromParams(params: IParams): void {
+  const urlData = new URLSearchParams();
+  urlData.set("re", `${params.center.re}`);
+  urlData.set("im", `${params.center.im}`);
+  urlData.set("dia", `${params.dia.toExponential(4)}`);
+  const newUrl = `${window.location.origin}${window.location.pathname}?${urlData.toString()}`;
+  window.history.replaceState(null, "", newUrl);
 }
 
 /** HTML snippets

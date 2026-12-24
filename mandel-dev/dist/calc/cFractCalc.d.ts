@@ -4,7 +4,6 @@ export declare class cFractCalc implements ICalc {
     private parent;
     private options;
     private isBusy;
-    autoCalc: boolean;
     calcCount: number;
     mode: CalcMode;
     private wasmEngine;

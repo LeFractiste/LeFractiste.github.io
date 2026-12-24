@@ -1,6 +1,7 @@
 /** calc/cFractParam.ts - V0.4 - Copyright LeFractiste 2026
  *  Classe de metadonnées pour le calcul : seule source de donnée pour le calcul !  (il manque des paramètres encore)
  */
+import { APP_DATA } from "../fractTypes.js";
 // #region cFractParams
 // cFractparams : paramètres du calcul asynchrone
 export class cFractParams {
@@ -19,12 +20,11 @@ export class cFractParams {
     // #region constructor
     constructor(typeName, parent) {
         this.parent = parent;
-        const defaultType = "MANDELBROT";
         const testType = typeName.toUpperCase();
-        this.type = testType || defaultType;
+        this.type = testType || APP_DATA.cardDefault.type; // MANDELBROT
         this.center = this.isJulia ? { re: 0.0, im: 0.0 } : { re: -0.7, im: 0.0 };
         this.dia = 2.25; // 2.25
-        this.iterMax = typeName === defaultType ? 300 : 100;
+        this.iterMax = this.isJulia ? 100 : 300;
         this.r2Max = 100000.0;
         // Toujours initialisé pour satisfaire Rust-M même en Mandelbrot
         this.juliaC = { re: -0.7, im: 0.27015 };
@@ -94,6 +94,13 @@ export class cFractParams {
         this.angleDeg = angleDeg;
         this.setDirty(true);
     }
+    // Update from URL
+    updateFromQuery(queryParams) {
+        this.type = queryParams.typeName;
+        this.center = { re: queryParams.re, im: queryParams.im };
+        this.dia = queryParams.dia;
+        this.setDirty(true);
+    }
     // #region Proj
     // Transformation (linéaire) du plan - canvas vers complexe
     pix2c(point) {
@@ -114,6 +121,7 @@ export class cFractParams {
         const span = this.span;
         return span.re / this.size.x;
     }
+    // #region onEvents
     // PAN (Glisser) : Déplace le centre
     onDrag(deltaPx) {
         const cFP = this;

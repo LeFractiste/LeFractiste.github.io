@@ -13,13 +13,31 @@
 
 // #region Coding
 
+// CardOptions: options for cFract-card (HTML container)
+export interface CardOptions {
+  cardId: string;
+  type?: FractType;
+  width?: number;
+  height?: number;
+  showControls?: boolean; //non implémenté?
+  showStatusBar?: boolean; //true
+}
+
 export const APP_DATA = {
   /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
   PAYLOAD_SIZE: 5,
   /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
   LUTSIZE: 64, //256 is nice
   small_diameter: 10,
-  handle_diameter: 20
+  handle_diameter: 20,
+  cardDefault: {
+    cardId: "mandel",
+    type: "MANDELBROT",
+    width: 400,
+    height: 300,
+    showControls: true,
+    showStatusBar: true
+  } as CardOptions
 };
 
 // Gestion de version
@@ -79,6 +97,7 @@ export interface PixelPoint {
 export type FractType = "MAIN" | "MANDELBROT" | "JULIA";
 // Computation mode, handled by cFractCalc
 export type CalcMode = "DIRECT" | "DEM"; // todo 2+3: | "Hybrid" | "QuadHybrid" | "BigNumQH";
+export type AppInfo = (msg: string) => void;
 
 // #region IParams
 
@@ -90,7 +109,7 @@ export interface IAlgoParams {
   //typeName: string;
   readonly isJulia: boolean;
   readonly iterMax: number; // make automatic
-  r2Max: number; //à renommer R2max
+  r2Max: number;
   readonly juliaC: ComplexPoint; //defined for Julia and MandelMain. Undefined for Mandelbrot set
   // Used for auto recalc
   readonly dirty: boolean; //for asynchroneous recalc
@@ -110,7 +129,17 @@ export interface IViewportParams {
   pix2c(pix: PixelPoint): ComplexPoint;
   c2pix(c: ComplexPoint): PixelPoint;
   getPixelSize(pix?: PixelPoint): number;
+  updateFromQuery(query: QueryParams): void;
 }
+
+// QueryParams: data for URL (Mandelbrot only) - subset of IParams
+export type QueryParams = {
+  typeName: string; //Mandelbrot!
+  re: number;
+  im: number;
+  dia: number;
+  //pal?: string; //à faire: nom de palette
+};
 
 // Interface d'accès externe aux paramètres
 export interface IParams extends IViewportParams, IAlgoParams, PointerEventCallbacks {}
@@ -141,7 +170,7 @@ export interface IFract extends ILogger, ITestableClass {
     trajectoryColor?: string;
     pointColor?: string;
   };
-  initFract(paletteLut?: Uint8Array, reset?: HTMLElement): void;
+  initFract(paletteLut: Uint8Array | null | undefined, noEvents?: boolean): void;
   onUpdate(origin: UpdateOrigin): void;
   /** use onUpdate @deprecated */ render?(): void;
   //updateStatusBar(c: ComplexPoint, px: number, py: number): void;  // moved to T: cTest
@@ -178,7 +207,6 @@ export interface ITestableGrid<Index, Out> {
 
 // ICalc: interface de calcul - cFract à un accès plus grand
 export interface ICalc extends ITestableGrid<PixelPoint, CalcOut> {
-  autoCalc: boolean; // non implementé !
   calcCount: number;
   calcBuffer: Float32Array;
   wasmActive: boolean;
@@ -321,7 +349,7 @@ export interface IFractCardIds {
 // Contains HTML objects of interaction
 export interface IFractCard {
   isOk: boolean;
-  type: FractType;
+  //type: FractType;
   cardEl: HTMLElement;
   canvasEl: HTMLCanvasElement;
   resetEl: HTMLElement;

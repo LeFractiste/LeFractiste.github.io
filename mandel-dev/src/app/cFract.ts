@@ -35,7 +35,6 @@ console.trace("loading:", "cFract.ts");
 import init, { MandelEngine } from "../../pkg/rust_m.js";
 import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
-import { IHTMLSetupOptions, setupFractalCanvas } from "../app/cFractHtml.js";
 import { cFractParams } from "../calc/cFractParams.js";
 import { cFractDraw } from "../pres/fractDraw.js"; //virer
 import { cUtils } from "../calc/utils.js";
@@ -45,6 +44,7 @@ import { colorRGBAtoHex } from "../pres/presHelper.js";
 import {
   ComplexPoint,
   PixelPoint,
+  AppInfo,
   IFract,
   IParams,
   CalcOut,
@@ -52,12 +52,13 @@ import {
   IPointerRouter,
   PointerEventCallbacks,
   IApp,
-  UpdateOrigin
+  UpdateOrigin,
+  CardOptions
 } from "../fractTypes.js";
 
-// #region CFRACT
+// #region class cFract
 export class cFract extends SimpleLogger implements IFract {
-  private parent: IApp;
+  private appInfo: AppInfo;
   public canvas: HTMLCanvasElement;
   public ctx: CanvasRenderingContext2D;
   public present: cPresent;
@@ -80,7 +81,7 @@ export class cFract extends SimpleLogger implements IFract {
   }
 
   constructor(
-    parent: IApp,
+    appInfo: AppInfo, // function of string to display data
     canvasId: string,
     type = "MANDELBROT",
     statusId: string,
@@ -90,7 +91,7 @@ export class cFract extends SimpleLogger implements IFract {
     if (!statusEl) debugger;
     super(statusEl);
     super.userInfo("Loading...");
-    this.parent = parent;
+    this.appInfo = appInfo;
     this.resetEl = document.getElementById(resetId) as HTMLElement;
     if (!this.resetEl) throw new Error(`Button #${resetId} introuvable`);
     this.canvas = document.getElementById(canvasId) as HTMLCanvasElement;
@@ -111,16 +112,22 @@ export class cFract extends SimpleLogger implements IFract {
   // #region Init
 
   // Launch the objet: calc, render, palette and events
-  async initFract(paletteLut?: Uint8Array): Promise<void> {
+  async initFract(
+    paletteLut: Uint8Array | null = null,
+    noEvents: boolean = false,
+    noCalc: boolean = !noEvents
+  ): Promise<void> {
     // initialiser tout sauf calc
     // present and palette
     if (paletteLut) this.present.updatePalette(paletteLut);
     else this.present.initPalette();
-    // Last step: calc & rust & calcul up to render (point dur !)
+    // initialize calc & rust & lance le calcul
     await this.calc.initEngine();
     super.userInfo("Initialized");
-    this.render();
-    // Initialisation des événements
+    // rendering
+    if (!noCalc) this.onUpdate("CALC");
+    // Initialisation des événements, sauf si noEvents==true
+    if (noEvents === true) return;
     const cb = this.genCbEvents();
     this.inputRouter.bindDOMEvents(cb, this.resetEl);
   }
@@ -155,8 +162,8 @@ export class cFract extends SimpleLogger implements IFract {
           );
           const colPal: ColorRGBA = this.present.palette.getAt(testIter.iter);
           const msg = `iter: ${testIter.iter}, dist:${testIter.dist.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
-          this.parent.data(msg);
-        } else this.parent.data(""); // clean debugData area
+          this.appInfo(msg);
+        } else this.appInfo(""); // clean debugData area
         this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
         this.onUpdate("DRAW");
       },

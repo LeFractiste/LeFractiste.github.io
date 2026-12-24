@@ -1,49 +1,57 @@
 /** App.js - 4.8 dev - copyright LeFractiste 2026
- * Application class
- * V4.8: implementation of a nice palette editor
- * V4.7: refactoring all package code into ts */
+ * Application class: lancer via
+  // window.addEventListener("DOMContentLoaded", initApp); // main
+  // window.addEventListener("DOMContentLoaded", AppSrv);  // image sur base de l'url query
+  * V4.9: ajout AppSrv
+  * V4.8: implementation of a nice palette editor
+  * V4.7: refactoring all package code into ts */
 /** @todo test analysis - requires a text UI or pop-up or short string output */
 // #region Display
-/** @deprecadted // Bandeau d'information et statut */
+/** @deprecated // Bandeau d'information et statut */
 function updateAppStatusBar(msg, c, px, py) {
     const appStatus = document.getElementById("appStatus");
     if (appStatus) {
         appStatus.textContent = `${msg} c = ${c.re.toFixed(12)} ${c.im >= 0 ? "+" : ""}${c.im.toFixed(12)}i  |  Px: (${Math.round(px)}, ${Math.round(py)})`;
     }
 }
-// #region reporting
+// #region Main
 import { cTest } from "../analysis/cTest.js";
 const statusEl = document.getElementById("appStatus");
 const dataEl = document.getElementById("debugData");
 var T = new cTest(statusEl, dataEl);
+// Ecriture de la version
+T.log(T.version(true));
+let app;
+T.userInfo("Mandel: " + T.version(false));
 // Global debug class
 // #region import
 T.userInfo("Loading: files");
 console.log(`=== App Start ==== ${new Date()}`);
 import { cFract } from "./cFract.js"; // main Object
+import { HTML_getCardHTML, HTML_updateURLfromParams, HTML_getParamsFromURL } from "../app/cFractHtml.js";
 import { bindClickEvent } from "./inputRouter.js";
 import { PaletteEditor } from "../pres/paletteEditor.js";
 // import { analysis_test } from "../analysis/analysis.js"; /** untested */
 T.userInfo("Compiling...");
 // #region class: AppDev
+// Application specific to mandel-V5.html
 class AppDev {
     mandel;
     julia = null;
     palette;
     constructor() {
-        T.userInfo("Loading...");
-        this.mandel = new cFract(this, "mandelCanvas", "MANDELBROT", "mandelStatus", "btnResetMandel");
+        this.mandel = new cFract(T.userInfo, "mandel-canvas", "MANDELBROT", "mandel-statusBar", "mandel-btnReset");
         // this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
         // Initialiser l'éditeur de Palette V2/V3 et son callback
         try {
             this.palette = new PaletteEditor("paletteContainer", this.mandel.present.palette);
         }
         catch (e) {
-            T.warn(`Erreur palette: ${e}`, "AppDev");
+            T.warn(`Erreur palette: ${e}`, "PaletteEditor");
         }
         // testEventListener(); // @todo 2: vider!
         // Done
-        T.userInfo("Loaded");
+        T.userInfo("Done");
     }
     data(msg) {
         T.data(msg);
@@ -53,14 +61,53 @@ class AppDev {
         return result;
     }
 }
+export async function imgSrv(containerId = "main") {
+    const appContainer = document.getElementById(containerId);
+    T.userInfo("Step 1: HTML setup");
+    if (!appContainer)
+        return;
+    const cardOptions = {
+        cardId: "mandel",
+        type: "MANDELBROT",
+        width: 400,
+        height: 300,
+        showControls: true,
+        showStatusBar: true
+    };
+    const cardHTML = HTML_getCardHTML(cardOptions);
+    appContainer.innerHTML = cardHTML;
+    T.userInfo("Step 2: Check HTML");
+    const cardEl = appContainer.querySelector(".cfract-card");
+    if (!cardEl)
+        throw new Error("imgSrv: card error");
+    const canvasEl = cardEl.querySelector(".cfract-canvas");
+    if (!canvasEl)
+        throw new Error("imgSvr: canvas error");
+    const statusEl = cardEl.querySelector(".cfract-status");
+    if (!statusEl)
+        throw new Error("imgSvr: status error");
+    const resetEl = cardEl.querySelector(".cfract-reset");
+    if (!resetEl)
+        throw new Error("imgSvr: resetBtn error");
+    T.userInfo("Step 3: Launch cFract HTML");
+    const mandel = new cFract(T.userInfo, canvasEl.id, cardOptions.type, statusEl.id, resetEl.id);
+    T.userInfo("Step 4: Query url and computes");
+    const queryParams = HTML_getParamsFromURL();
+    mandel.params.updateFromQuery(queryParams);
+    await mandel.initFract(null, true, false); // no events, calc, render
+    T.userInfo("Step 5: Updates url in case");
+    HTML_updateURLfromParams(mandel.params);
+    T.userInfo("Done");
+}
 // #region initApp
-/** Démarrage de mandel: initialisation
+/** Application 1: démarrage de mandel (et Julia, et paletteEditor)
  *  @todo 2: refactorer app+mandel pour que mandel s'injecte ses boutons status et zoomReset, ainsi que Julia ad-hoc */
-async function initApp() {
+export async function initApp() {
     // Amorce de chaque cFract autonome
     app = new AppDev();
+    // Attache des variables à debugger
     window.debugApp = app;
-    window.debugLut = app.mandel.present.the_lut;
+    // Démarre les fractales
     await app.mandel.initFract();
     if (app.julia) {
         await app.julia.initFract();
@@ -87,14 +134,7 @@ async function initApp() {
         T.userInfo(msg);
     });
 }
-// #region MAIN
-// ---main---
-let app;
-T.userInfo("Mandel: " + T.version(false));
-// Ecriture de la version
-T.log(T.version(true));
-// dès le chargement du DOM
-window.addEventListener("DOMContentLoaded", initApp);
+// #region old_stuff
 /** @todo 1: // Prochaine procédure d'initialisation */
 /**
   // Au chargement complet de la page (ou dans ton point d'entrée appDev.ts)
@@ -115,103 +155,4 @@ window.addEventListener("DOMContentLoaded", initApp);
   });
 
 */
-// #region old_appUX
-/**
-// --- ÉCOUTEURS D'ÉVÉNEMENTS (INTERACTION UX) ---
-function testEventListener() {
-  //Areas to activate -@todo 1: move to cFract.html
-  // const canvasM = mandel.canvas;
-  // const canvasJ = julia.canvas;
-  const btnCopy = document.getElementById("btnCopyCsv");
-  const btnTest = document.getElementById("btnTest");
-
-  // Button test: lance l'analyse d'orbite complète
-  if (btnTest) {
-    // inactivé: mandel.sélection du point à faire !
-    btnTest.addEventListener("click", () => {
-      // const result = analysis_test();
-      const result = this.mandel.autoTest();
-      const status = document.getElementById("appStatus");
-      if (status) {
-        status.innerText = result;
-        //setTimeout(() => (status.innerText = ""), 3000);
-      }
-    });
-  }
-} /**/
-// AppConsole: available as global
-/**function appConsole(msg: string) {
-  const appStatus = document.getElementById("appStatus");
-  if (appStatus) {
-    appStatus.textContent = `[INFO] ${msg} })`;
-  }
-} /**/
-// #region oldStuff
-/** @todo : Button copie csv: lance l'analyse d'orbite complète
-  if (btnCopy && false) {
-    // inactivé: mandel.sélection du point à faire !
-    btnCopy.addEventListener("click", () => {
-      const csv = mandel.calc.get_orbit_csv();
-      navigator.clipboard.writeText(csv);
-      const status = document.getElementById("appStatus");
-      if (status) {
-        status.innerText = `Orbite copiée !`;
-        setTimeout(() => (status.innerText = ""), 3000);
-      }
-    });
-  }
-
-  // mandel: cFract.OnPosition event
-
-
-
-  }
-  /** LISTBOX INTERFACE CALC MODE
-   * @todo 2: implement on html !
-  const selectMode = document.getElementById("selectCalcMode");
-  if (selectMode) {
-    selectMode.addEventListener("change", e => {
-      const mode = e.target.value; // 'DIRECT' ou 'DEM'
-      mandel.calc.setCalcMode(mode);
-      julia.calc.etCalcMode(mode);
-      //mandel.render(); //auto
-      //julia.render(); //auto
-    });
-  }
-} /*initEventListeners*/
-/**
-//@todo 1: prendre la version de mandel
-//CALCUL ET EXPORTATION D'ORBITE POUR GOOGLE SHEETS
-function old_exportOrbitToSheets(c: ComplexPoint): void {
-  const maxIter = this.mandel.params.max_iter;
-  let zRe = 0.0;
-  let zIm = 0.0;
-  // Formatage tabulaire (TSV) prêt à copier-coller dans Excel/Google Sheets
-  let tsvContent = "n\tz_re\tz_im\t|z|^2\n";
-  tsvContent += `0\t0.000000\t0.000000\t0.000000\n`;
-  for (let n = 1; n <= maxIter; n++) {
-    const nextRe = zRe * zRe - zIm * zIm + c.re;
-    const nextIm = 2.0 * zRe * zIm + c.im;
-    zRe = nextRe;
-    zIm = nextIm;
-    const mod2 = zRe * zRe + zIm * zIm;
-    tsvContent += `${n}\t${zRe.toFixed(6)}\t${zIm.toFixed(6)}\t${mod2.toFixed(6)}\n`;
-    if (mod2 > mandel.params.r2_max) break; // Évasion
-  }
-  // Copie dans le presse-papier
-  navigator.clipboard
-    .writeText(tsvContent)
-    .then(() => {
-      console.log(
-        `[Orbites] Données pour c=(${c.re}, ${c.im}) copiées dans le presse-papier !`
-      );
-      const statusEl = document.getElementById("statusBar");
-      if (statusEl) {
-        statusEl.textContent += `| [Orbite copiée dans le presse-papier]`;
-      }
-    })
-    .catch(err => {
-      console.error("Erreur lors de la copie dans le presse-papier:", err);
-    });
-} /**/
 //# sourceMappingURL=appDev.js.map

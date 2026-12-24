@@ -11,16 +11,19 @@
   <body>
     <div class="workspace">
       <span id="appStatus" style="font-size: 12px; color: #10331d">Status: init</span>
+      <div class="ap-container">
+
+      </div>
       <!-- Mandel: main Mandelbrot plane -->
       <div class="cfract-card">
         <h3>
           <span>Plan de Mandelbrot</span>
-          <button id="btnResetMandel" class="cfract-reset" style="font-size: 11px">
+          <button id="mandel-btnReset" class="cfract-reset" style="font-size: 11px">
             Reset
           </button>
         </h3>
-        <canvas id="mandelCanvas" class="cfract-canvas" width="400" height="300"></canvas>
-        <div id="mandelStatus" class="cfract-status">c = 0.000000 + 0.000000i</div>
+        <canvas id="mandel-canvas" class="cfract-canvas" width="400" height="300"></canvas>
+        <div id="mandel-statusBar" class="cfract-status">c = 0.000000 + 0.000000i</div>
       </div>
 
       <!-- Julia: associated Julia set -->
@@ -72,6 +75,12 @@
         <span id="debugData">Test</span>
     </div>
     <!-- Application code -->
-    <script type="module" src="./dist/app/appDev.js"></script>
+    <script type="module">
+      import { initApp } from "../dist/app/appDev.js"; //from mandel-dev/testarea/this.html
+      // Initialisation du serveur au chargement du DOM
+      document.addEventListener("DOMContentLoaded", () => {
+        initApp();
+      });
+    </script>
   </body>
 </html>

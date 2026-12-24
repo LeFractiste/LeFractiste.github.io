@@ -45,7 +45,6 @@ export class cFractCalc {
     parent;
     options;
     isBusy = false;
-    autoCalc;
     calcCount = 0;
     // helper temporaire de refactorisation
     mode;
@@ -61,7 +60,6 @@ export class cFractCalc {
         // Get all options - do not use anything else, update excepted
         this.mode = "DIRECT"; //first try
         this.options = new CalcOptions(parent.params, parent.canvas, 0); //exposed
-        this.autoCalc = true;
         this.calcCount = 0;
         this.wasmEngine = null;
         this.wasmMemory = null;
@@ -139,7 +137,7 @@ export class cFractCalc {
         }
         return iter; // todo: return smoothIter ?
     }
-    // test point
+    // Test point: get buffer(pixel) as CalcOut
     getAt(pt) {
         const width = this.options.resX;
         const inBounds = pt.x >= 0 && pt.x <= width && pt.y >= 0 && pt.y <= this.options.resY;

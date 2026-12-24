@@ -37,9 +37,9 @@ import { cUtils } from "../calc/utils.js";
 import { PointerRouter } from "../app/inputRouter.js";
 import { SimpleLogger } from "../analysis/cTest.js";
 import { colorRGBAtoHex } from "../pres/presHelper.js";
-// #region CFRACT
+// #region class cFract
 export class cFract extends SimpleLogger {
-    parent;
+    appInfo;
     canvas;
     ctx;
     present;
@@ -60,13 +60,14 @@ export class cFract extends SimpleLogger {
     get params() {
         return this._params;
     }
-    constructor(parent, canvasId, type = "MANDELBROT", statusId, resetId) {
+    constructor(appInfo, // function of string to display data
+    canvasId, type = "MANDELBROT", statusId, resetId) {
         const statusEl = document.getElementById(statusId);
         if (!statusEl)
             debugger;
         super(statusEl);
         super.userInfo("Loading...");
-        this.parent = parent;
+        this.appInfo = appInfo;
         this.resetEl = document.getElementById(resetId);
         if (!this.resetEl)
             throw new Error(`Button #${resetId} introuvable`);
@@ -85,18 +86,22 @@ export class cFract extends SimpleLogger {
     }
     // #region Init
     // Launch the objet: calc, render, palette and events
-    async initFract(paletteLut) {
+    async initFract(paletteLut = null, noEvents = false, noCalc = !noEvents) {
         // initialiser tout sauf calc
         // present and palette
         if (paletteLut)
             this.present.updatePalette(paletteLut);
         else
             this.present.initPalette();
-        // Last step: calc & rust & calcul up to render (point dur !)
+        // initialize calc & rust & lance le calcul
         await this.calc.initEngine();
         super.userInfo("Initialized");
-        this.render();
-        // Initialisation des événements
+        // rendering
+        if (!noCalc)
+            this.onUpdate("CALC");
+        // Initialisation des événements, sauf si noEvents==true
+        if (noEvents === true)
+            return;
         const cb = this.genCbEvents();
         this.inputRouter.bindDOMEvents(cb, this.resetEl);
     }
@@ -126,10 +131,10 @@ export class cFract extends SimpleLogger {
                     const colIter = this.present.calcAt(testIter.iter, testIter.dist, this._params.iterMax);
                     const colPal = this.present.palette.getAt(testIter.iter);
                     const msg = `iter: ${testIter.iter}, dist:${testIter.dist.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
-                    this.parent.data(msg);
+                    this.appInfo(msg);
                 }
                 else
-                    this.parent.data(""); // clean debugData area
+                    this.appInfo(""); // clean debugData area
                 this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
                 this.onUpdate("DRAW");
             },
