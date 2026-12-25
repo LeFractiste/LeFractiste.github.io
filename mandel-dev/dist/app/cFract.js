@@ -27,8 +27,6 @@
  * @todo 1*: UX/PaletteEditor: le respécifier avec nodes et le fAIre. Voir chez Lily.
  * @todo 3: Web/SEO : SEO site + copyright + pub Utube
  */
-// #region IMPORT
-console.trace("loading:", "cFract.ts");
 import { cPresent } from "../pres/cPresent.js";
 import { cFractCalc } from "../calc/cFractCalc.js";
 import { cFractParams } from "../calc/cFractParams.js";
@@ -36,7 +34,6 @@ import { cFractDraw } from "../pres/fractDraw.js"; //virer
 import { cUtils } from "../calc/utils.js";
 import { PointerRouter } from "../app/inputRouter.js";
 import { SimpleLogger } from "../analysis/cTest.js";
-import { colorRGBAtoHex } from "../pres/presHelper.js";
 // #region class cFract
 export class cFract extends SimpleLogger {
     appInfo;
@@ -86,24 +83,25 @@ export class cFract extends SimpleLogger {
     }
     // #region Init
     // Launch the objet: calc, render, palette and events
-    async initFract(paletteLut = null, noEvents = false, noCalc = !noEvents) {
+    async initFract(paletteLut = null, withEvents = true, doCalc = true) {
         // initialiser tout sauf calc
         // present and palette
         if (paletteLut)
             this.present.updatePalette(paletteLut);
         else
             this.present.initPalette();
-        // initialize calc & rust & lance le calcul
+        // initialize calc & rust - no comptuation yet
         await this.calc.initEngine();
         super.userInfo("Initialized");
         // rendering
-        if (!noCalc)
-            this.onUpdate("CALC");
+        if (doCalc)
+            this.onUpdate("PARAMS");
         // Initialisation des événements, sauf si noEvents==true
-        if (noEvents === true)
+        if (withEvents === false)
             return;
         const cb = this.genCbEvents();
         this.inputRouter.bindDOMEvents(cb, this.resetEl);
+        this.displayState(this.header());
     }
     // Test
     autoTest() {
@@ -130,7 +128,7 @@ export class cFract extends SimpleLogger {
                     const testRgba = this.present.getAt(px);
                     const colIter = this.present.calcAt(testIter.iter, testIter.dist, this._params.iterMax);
                     const colPal = this.present.palette.getAt(testIter.iter);
-                    const msg = `iter: ${testIter.iter}, dist:${testIter.dist.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
+                    const msg = "test"; //`iter: ${testIter.iter}, dist:${testIter.dist?.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
                     this.appInfo(msg);
                 }
                 else
@@ -170,13 +168,13 @@ export class cFract extends SimpleLogger {
         };
         return callbacks;
     }
-    // #region RENDER-SM
+    // #region onUpdate / render
     // Update State Machine: multiple entries sequence (no break)
     onUpdate(origin) {
         const cFP = this._params;
         switch (origin) {
             case "PARAMS":
-                this.calc.reCalcGrid(); // slow full calc !
+                this.calc.reCalcGrid(); // full calc !
             case "CALC":
             case "PALETTE":
                 // build image
@@ -224,13 +222,11 @@ export class cFract extends SimpleLogger {
                 this.draw.drawReticle(cFP.c2pix(this.lockedJulia.params.juliaC));
         }
     }
-    /** Draw overlay with default options
-    drawOrbitOverlay(orbit: ComplexPoint[]): void {
-      console.trace("cFract.Overlay");
-      this.render(); // lent mais...
-      cFractDraw.drawComplexPath(this, orbit, {});
-    } /**/
-    // #region Status UI & Helpers
+    // #region display
+    header() {
+        const cFP = this._params;
+        return `${cFP.type}: ${cUtils.complexToString(cFP.center)}, dia=${cFP.dia.toExponential(3)}`;
+    }
     // Display the cfract state
     displayState(action, c, pix, msg2) {
         // Prepare display msg

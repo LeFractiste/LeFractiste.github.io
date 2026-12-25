@@ -15,7 +15,7 @@
  * @todo: doit-on avoir 1024 couleurs, ou 256 couleurs (bitmap sur un octet)
  */
 // #region import
-console.trace("loading:", "cPres.ts");
+//console.debug("loading:", "cPres.ts");
 import { cPalette } from "../pres/cPalette.js";
 import { APP_DATA } from "../fractTypes.js";
 const LUTSIZE = APP_DATA.LUTSIZE;
@@ -34,19 +34,13 @@ export class cPresent {
     pixelsBlkDist; //for calcAt: to extend colorBlk
     pixelsCloseDist; //for calcAt: limit for colorClose
     constructor(parent) {
-        console.log("new cPresent");
+        //console.debug("new cPresent");
         this.parent = parent;
         this.width = parent.canvas.width;
         this.height = parent.canvas.height;
         this.imageBuffer = new ImageData(this.width, this.height);
-        this.config = {
-            paletteName: "default",
-            distCorrection: 0.1, //0.05
-            pixelsClose: 2,
-            // frequency: 1.0; // Fréquence globale des ondes de couleur
-            cycles: 4,
-            phase: 0
-        };
+        this.config = APP_DATA.configDefault;
+        this.config.paletteName = "default"; //for debug
         // LUT de LUTSIZE couleurs x 4 canaux (RGBA)
         this.the_lut = new Uint8Array(LUTSIZE * 4);
         // Initialize la LUT
@@ -56,8 +50,8 @@ export class cPresent {
     }
     // #region initPalette
     // Initialisation complémentaire, par une palette pré-enregistrée
-    initPalette(paletteName = "gold") {
-        console.trace("cPresent.initPalette  " + this.the_lut[0]);
+    initPalette(paletteName = APP_DATA.configDefault.paletteName) {
+        //console.debug("cPresent.initPalette  " + this.the_lut[0]);
         this.config.paletteName = paletteName;
         this.palette.initConfig(paletteName);
     }
@@ -66,7 +60,7 @@ export class cPresent {
      * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)
      */
     updatePalette(lookUpTable) {
-        console.trace("updataPalette");
+        //console.debug("updataPalette");
         if (!lookUpTable)
             return;
         if (lookUpTable.length === LUTSIZE * 4) {
@@ -100,7 +94,7 @@ export class cPresent {
     /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
      */
     reCalcGrid(wasmFloatBuffer, iterMax = this.parent.params.iterMax) {
-        console.log("cPresent.reCalcGrid");
+        //console.debug("cPresent.reCalcGrid");
         const pixels = this.imageBuffer.data;
         this.pixelsBlkDist = this.parent.params.getPixelSize();
         this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;

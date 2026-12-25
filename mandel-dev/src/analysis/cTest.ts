@@ -3,8 +3,7 @@
 import { APP_VERSION } from "../app/version.js";
 import { ErrorLevel, ITestableClass, ILogger, IDataLogger } from "../fractTypes.js";
 
-("Report the userInfo to statusEl (in constructor), has autoTest and can have testMode");
-
+// Report the userInfo to statusEl (in constructor), has autoTest and can have testMode
 export class SimpleLogger implements ILogger {
   private statusEl: HTMLElement | null;
   constructor(el: HTMLElement | null) {

@@ -17,7 +17,7 @@
 
 // #region import
 
-console.trace("loading:", "cPres.ts");
+//console.debug("loading:", "cPres.ts");
 
 import { cPalette } from "../pres/cPalette.js";
 import { cFractDraw } from "../pres/fractDraw.js";
@@ -51,19 +51,13 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
   private pixelsCloseDist: number; //for calcAt: limit for colorClose
 
   constructor(parent: IFract) {
-    console.log("new cPresent");
+    //console.debug("new cPresent");
     this.parent = parent;
     this.width = parent.canvas.width;
     this.height = parent.canvas.height;
     this.imageBuffer = new ImageData(this.width, this.height);
-    this.config = {
-      paletteName: "default",
-      distCorrection: 0.1, //0.05
-      pixelsClose: 2,
-      // frequency: 1.0; // Fréquence globale des ondes de couleur
-      cycles: 4,
-      phase: 0
-    };
+    this.config = APP_DATA.configDefault;
+    this.config.paletteName = "default"; //for debug
     // LUT de LUTSIZE couleurs x 4 canaux (RGBA)
     this.the_lut = new Uint8Array(LUTSIZE * 4);
     // Initialize la LUT
@@ -75,8 +69,8 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
   // #region initPalette
 
   // Initialisation complémentaire, par une palette pré-enregistrée
-  initPalette(paletteName: string = "gold"): void {
-    console.trace("cPresent.initPalette  " + this.the_lut[0]);
+  initPalette(paletteName: string = APP_DATA.configDefault.paletteName): void {
+    //console.debug("cPresent.initPalette  " + this.the_lut[0]);
     this.config.paletteName = paletteName;
     this.palette.initConfig(paletteName);
   }
@@ -87,7 +81,7 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
    * Reçoit une nouvelle LUT de l'extérieur (ex: PaletteEditor)
    */
   updatePalette(lookUpTable: Uint8Array): void {
-    console.trace("updataPalette");
+    //console.debug("updataPalette");
     if (!lookUpTable) return;
     if (lookUpTable.length === LUTSIZE * 4) {
       this.the_lut = lookUpTable;
@@ -124,7 +118,7 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
   /** Projection du buffer Wasm Float32 vers le buffer d'image Canvas (Uint8ClampedArray)
    */
   reCalcGrid(wasmFloatBuffer: Float32Array, iterMax = this.parent.params.iterMax): void {
-    console.log("cPresent.reCalcGrid");
+    //console.debug("cPresent.reCalcGrid");
     const pixels = this.imageBuffer.data;
     this.pixelsBlkDist = this.parent.params.getPixelSize();
     this.pixelsCloseDist = this.config.pixelsClose * this.pixelsBlkDist;

@@ -40,7 +40,7 @@ class AppDev {
     julia = null;
     palette;
     constructor() {
-        this.mandel = new cFract(T.userInfo, "mandel-canvas", "MANDELBROT", "mandel-statusBar", "mandel-btnReset");
+        this.mandel = new cFract(T.data, "mandel-canvas", "MANDELBROT", "mandel-statusBar", "mandel-btnReset");
         // this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
         // Initialiser l'éditeur de Palette V2/V3 et son callback
         try {
@@ -94,7 +94,7 @@ export async function imgSrv(containerId = "main") {
     T.userInfo("Step 4: Query url and computes");
     const queryParams = HTML_getParamsFromURL();
     mandel.params.updateFromQuery(queryParams);
-    await mandel.initFract(null, true, true); // no events, no calc
+    await mandel.initFract(null, false, false); // no events, no calc
     T.userInfo("Step 5: Updates url in case");
     HTML_updateURLfromParams(mandel.params);
     T.userInfo("Step 6: Computes !");
@@ -111,7 +111,7 @@ export async function initApp() {
     app = new AppDev();
     // Attache des variables à debugger
     window.debugApp = app;
-    // Démarre les fractales
+    // Démarre les fractales  -calcule et affiche-
     await app.mandel.initFract();
     if (app.julia) {
         await app.julia.initFract();
@@ -134,7 +134,7 @@ export async function initApp() {
     bindClickEvent("btnTest", () => {
         const result = app.autoTest();
         const msg = `Logging data: ${result ? "On" : "Off"}`;
-        console.log(msg);
+        //console.debug(msg);
         T.userInfo(msg);
     });
 }

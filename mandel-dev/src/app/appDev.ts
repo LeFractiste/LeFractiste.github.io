@@ -55,7 +55,7 @@ class AppDev implements IApp {
   palette: PaletteEditor | undefined;
   constructor() {
     this.mandel = new cFract(
-      T.userInfo,
+      T.data,
       "mandel-canvas",
       "MANDELBROT",
       "mandel-statusBar",
@@ -117,7 +117,7 @@ export async function imgSrv(containerId: string = "main"): Promise<void> {
   T.userInfo("Step 4: Query url and computes");
   const queryParams: QueryParams = HTML_getParamsFromURL();
   mandel.params.updateFromQuery(queryParams);
-  await mandel.initFract(null, true, true); // no events, no calc
+  await mandel.initFract(null, false, false); // no events, no calc
   T.userInfo("Step 5: Updates url in case");
   HTML_updateURLfromParams(mandel.params);
   T.userInfo("Step 6: Computes !");
@@ -136,7 +136,7 @@ export async function initApp(): Promise<void> {
   app = new AppDev();
   // Attache des variables à debugger
   (window as any).debugApp = app;
-  // Démarre les fractales
+  // Démarre les fractales  -calcule et affiche-
   await app.mandel.initFract();
   if (app.julia) {
     await app.julia.initFract();
@@ -158,7 +158,7 @@ export async function initApp(): Promise<void> {
   bindClickEvent("btnTest", () => {
     const result = app.autoTest();
     const msg = `Logging data: ${result ? "On" : "Off"}`;
-    console.log(msg);
+    //console.debug(msg);
     T.userInfo(msg);
   });
 }

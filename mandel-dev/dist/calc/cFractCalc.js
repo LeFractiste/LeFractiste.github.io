@@ -1,5 +1,5 @@
 // calc/cFractCalc.ts - Algorithmes de calcul & Pont Wasm
-console.trace("loading:", "cFractCalc.ts");
+//console.debug("loading:", "cFractCalc.ts");
 import { APP_DATA } from "../fractTypes.js";
 import init, { MandelEngine } from "../../pkg/rust_m.js"; //todo 0: initWasm ou InitSync ou __wbg_Init ? Pq sans {}
 // #region CalcOptions
@@ -140,10 +140,14 @@ export class cFractCalc {
     // Test point: get buffer(pixel) as CalcOut
     getAt(pt) {
         const width = this.options.resX;
-        const inBounds = pt.x >= 0 && pt.x <= width && pt.y >= 0 && pt.y <= this.options.resY;
+        const height = this.options.resY;
+        const inBounds = pt.x >= 0 && pt.x < width && pt.y >= 0 && pt.y < height; // changed to "<" not "<="
         if (!inBounds)
             return { iter: -1, dist: 4 }; //error
-        const index = (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE;
+        let index = (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE; //outside bounds! why?
+        console.log(`calc.getAt: index = ${index}`);
+        if (index > width * height * this.options.PAYLOAD_SIZE)
+            index = 0;
         const iter = this._calcBuffer[index];
         const dist = this.mode === "DEM" ? this._calcBuffer[index + 4] : 4;
         return { iter: iter, dist: dist };
@@ -152,12 +156,11 @@ export class cFractCalc {
     // Launch full recomputing based on (dirty) parameters;
     reCalcGrid() {
         if (this.isBusy)
-            return;
+            throw new Error("calc is busy ?");
         try {
             this.isBusy = true;
             // copy parameters : not dirty!
             this.options = new CalcOptions(this.parent.params, this.parent.canvas, this.RustCalcMode); //exposed
-            this.parent.params.setDirty(false);
             const op = this.options;
             //computes data and image - use fresh buffer
             if (this.wasmActive) {
@@ -165,7 +168,6 @@ export class cFractCalc {
                 // use fresh buffer : may change (both cFract likely to share the code)
                 const ptr = this.wasmEngine.buffer_ptr();
                 this._calcBuffer = new Float32Array(this.wasmMemory.buffer, ptr, this.options.payloadLen);
-                this.parent.onUpdate("CALC");
             }
             else {
                 this.calcFull_Direct_FallBack();

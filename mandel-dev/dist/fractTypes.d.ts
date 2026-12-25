@@ -24,6 +24,7 @@ export declare const APP_DATA: {
     small_diameter: number;
     handle_diameter: number;
     cardDefault: CardOptions;
+    configDefault: PresentConfig;
 };
 export interface AppVersionInfo {
     version: string;
@@ -123,7 +124,6 @@ export interface IFract extends ILogger, ITestableClass {
     };
     initFract(paletteLut: Uint8Array | null | undefined, noEvents?: boolean): void;
     onUpdate(origin: UpdateOrigin): void;
-    /** use onUpdate @deprecated */ render?(): void;
 }
 /** Interface contract for persistence across application components */
 export interface IPersistable {
@@ -183,7 +183,7 @@ export interface PointAnalysisResult {
     angleAntenna?: number;
 }
 export type AppMode = "PAN_ZOOM" | "ZOONORAMA_EXPLORE" | "EXTERNAL_RAY" | "PALETTE_EDIT";
-export type UpdateOrigin = "PARAMS" | "CALC" | "PALETTE" | "DRAW";
+export type UpdateOrigin = "PARAMS" | "CALC" | "PALETTE" | "DRAW" | "KO";
 export interface AppState {
     currentMode: AppMode;
     isDirty: boolean;

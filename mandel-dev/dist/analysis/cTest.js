@@ -1,6 +1,6 @@
 // infrastructure & test module - copyright LeFractiste 2026
 import { APP_VERSION } from "../app/version.js";
-("Report the userInfo to statusEl (in constructor), has autoTest and can have testMode");
+// Report the userInfo to statusEl (in constructor), has autoTest and can have testMode
 export class SimpleLogger {
     statusEl;
     constructor(el) {

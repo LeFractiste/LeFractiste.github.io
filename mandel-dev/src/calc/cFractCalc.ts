@@ -1,6 +1,6 @@
 // calc/cFractCalc.ts - Algorithmes de calcul & Pont Wasm
 
-console.trace("loading:", "cFractCalc.ts");
+//console.debug("loading:", "cFractCalc.ts");
 
 import {
   ComplexPoint,
@@ -159,10 +159,12 @@ export class cFractCalc implements ICalc {
   // Test point: get buffer(pixel) as CalcOut
   getAt(pt: PixelPoint): CalcOut {
     const width = this.options.resX;
-    const inBounds = pt.x >= 0 && pt.x <= width && pt.y >= 0 && pt.y <= this.options.resY;
+    const height = this.options.resY;
+    const inBounds = pt.x >= 0 && pt.x < width && pt.y >= 0 && pt.y < height; // changed to "<" not "<="
     if (!inBounds) return { iter: -1, dist: 4 }; //error
-    const index =
-      (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE;
+    let index = (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE; //outside bounds! why?
+    console.log(`calc.getAt: index = ${index}`);
+    if (index > width * height * this.options.PAYLOAD_SIZE) index = 0;
     const iter = this._calcBuffer[index];
     const dist = this.mode === "DEM" ? this._calcBuffer[index + 4] : 4;
     return { iter: iter, dist: dist };
@@ -172,7 +174,7 @@ export class cFractCalc implements ICalc {
 
   // Launch full recomputing based on (dirty) parameters;
   public reCalcGrid(): void {
-    if (this.isBusy) return;
+    if (this.isBusy) throw new Error("calc is busy ?");
     try {
       this.isBusy = true;
       // copy parameters : not dirty!
@@ -181,7 +183,6 @@ export class cFractCalc implements ICalc {
         this.parent.canvas,
         this.RustCalcMode
       ); //exposed
-      this.parent.params.setDirty(false);
       const op = this.options;
 
       //computes data and image - use fresh buffer
@@ -194,7 +195,6 @@ export class cFractCalc implements ICalc {
           ptr,
           this.options.payloadLen
         );
-        this.parent.onUpdate("CALC");
       } else {
         this.calcFull_Direct_FallBack();
       }

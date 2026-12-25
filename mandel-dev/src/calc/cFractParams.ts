@@ -43,7 +43,7 @@ export class cFractParams implements IParams {
     this.juliaC = { re: -0.7, im: 0.27015 };
     this.size = { x: this.parent.canvas.width, y: this.parent.canvas.height };
     this.aspectRatio = this.size.y / this.size.x;
-    this.dirty = true; // no calc here
+    this.dirty = true; // no calc yet
   }
   /**  */
 
@@ -71,10 +71,12 @@ export class cFractParams implements IParams {
   get typeName(): string {
     return this.type as string;
   }
-  // Sets dirty and launches new rendering
+  // Launches new rendering - handles dirty
   setDirty(value: boolean): void {
     this.dirty = value;
-    if (value) this.parent.onUpdate("PARAMS");
+    if (!value) return;
+    this.parent.onUpdate("PARAMS");
+    this.dirty = false;
   }
 
   get isJulia(): boolean {
@@ -156,7 +158,7 @@ export class cFractParams implements IParams {
     this.setDirty(true);
   }
   onClick(pix: PixelPoint) {
-    this.parent.onUpdate("PARAMS"); // to display the locked reticle
+    this.parent.onUpdate("DRAW"); // to display the locked reticle
   }
 
   // Simple zoom from center

@@ -30,7 +30,7 @@
 
 // #region IMPORT
 
-console.trace("loading:", "cFract.ts");
+//console.debug("loading:", "cFract.ts");
 
 import init, { MandelEngine } from "../../pkg/rust_m.js";
 import { cPresent } from "../pres/cPresent.js";
@@ -114,22 +114,23 @@ export class cFract extends SimpleLogger implements IFract {
   // Launch the objet: calc, render, palette and events
   async initFract(
     paletteLut: Uint8Array | null = null,
-    noEvents: boolean = false,
-    noCalc: boolean = !noEvents
+    withEvents: boolean = true,
+    doCalc: boolean = true
   ): Promise<void> {
     // initialiser tout sauf calc
     // present and palette
     if (paletteLut) this.present.updatePalette(paletteLut);
     else this.present.initPalette();
-    // initialize calc & rust & lance le calcul
+    // initialize calc & rust - no comptuation yet
     await this.calc.initEngine();
     super.userInfo("Initialized");
     // rendering
-    if (!noCalc) this.onUpdate("CALC");
+    if (doCalc) this.onUpdate("PARAMS");
     // Initialisation des événements, sauf si noEvents==true
-    if (noEvents === true) return;
+    if (withEvents === false) return;
     const cb = this.genCbEvents();
     this.inputRouter.bindDOMEvents(cb, this.resetEl);
+    this.displayState(this.header());
   }
   // Test
   autoTest(): boolean {
@@ -162,7 +163,7 @@ export class cFract extends SimpleLogger implements IFract {
             this._params.iterMax
           );
           const colPal: ColorRGBA = this.present.palette.getAt(testIter.iter);
-          const msg = `iter: ${testIter.iter}, dist:${testIter.dist.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
+          const msg = "test"; //`iter: ${testIter.iter}, dist:${testIter.dist?.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
           this.appInfo(msg);
         } else this.appInfo(""); // clean debugData area
         this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
@@ -200,14 +201,14 @@ export class cFract extends SimpleLogger implements IFract {
     return callbacks;
   }
 
-  // #region RENDER-SM
+  // #region onUpdate / render
 
   // Update State Machine: multiple entries sequence (no break)
   public onUpdate(origin: UpdateOrigin): void {
     const cFP = this._params;
     switch (origin) {
       case "PARAMS":
-        this.calc.reCalcGrid(); // slow full calc !
+        this.calc.reCalcGrid(); // full calc !
       case "CALC":
       case "PALETTE":
         // build image
@@ -254,15 +255,11 @@ export class cFract extends SimpleLogger implements IFract {
     }
   }
 
-  /** Draw overlay with default options
-  drawOrbitOverlay(orbit: ComplexPoint[]): void {
-    console.trace("cFract.Overlay");
-    this.render(); // lent mais...
-    cFractDraw.drawComplexPath(this, orbit, {});
-  } /**/
-
-  // #region Status UI & Helpers
-
+  // #region display
+  header(): string {
+    const cFP = this._params;
+    return `${cFP.type}: ${cUtils.complexToString(cFP.center)}, dia=${cFP.dia.toExponential(3)}`;
+  }
   // Display the cfract state
   displayState(action: string, c?: ComplexPoint, pix?: PixelPoint, msg2?: string): void {
     // Prepare display msg
@@ -290,43 +287,6 @@ export class cFract extends SimpleLogger implements IFract {
     const params = new cFractParams("JULIA");
     params.juliaC = c;
     return params;
-  } /** */
-
-  /** A déplacer vers appDev et corriger
-  // appInit - Fonction .ts temporairemnt ici  (pour appDev)
-  async appInit(containerId = "MANDELBROT") {
-    // 1. Déduction des paramètres depuis l'URL ou fallback par défaut
-    const params = updateParamsFromURL(this._params);
-
-    // 2. Préparation du DOM
-    const containerInfo = setupFractalCanvas({ containerId: params.typeName as any });
-
-    // 3. Création et initialisation du moteur cFract
-    const mainFract = new cFract(
-      containerInfo.canvasId,
-      params.typeName,
-      containerInfo.statusId
-    );
-    mainFract.params = params; // Injection des paramètres
-    await mainFract.initParent();
-
-    return mainFract;
-  } /** */
-
-  /** Lance le serveur d'image sur base des paramètres - ce module est une miniApp ! L'appeler doGet ?
-   * todo: à appeler depuis le constructeur de cFract. C'est app le serveur d'image, qui initie cFract je pense
-   
-  async runImageServer(containerId: string) {
-    // 1. Instanciation du DOM via htmlHelper
-    const options: IHTMLSetupOptions = { containerId: containerId };
-    const FC: IHTMLFractContainer = setupFractalCanvas(options);
-    // 2. Initialisation du moteur cFract
-    const myFract = new cFract(FC.canvasId, FC.type, FC.statusId);
-    await myFract.initParent();
-    // 3. Application des paramètres d'URL
-    updateParamsFromURL(myFract.params);
-    // 4. Calcul et rendu initial
-    myFract.render();
   } /** */
 }
 

@@ -3,7 +3,7 @@
  * Handles ColorNodes configuration, serialization, and LUT generation.
  */
 
-console.trace("loading:", "cPalette.ts");
+//console.debug("loading:", "cPalette.ts");
 
 import {
   APP_DATA,
@@ -56,7 +56,7 @@ export class cPalette
       this.deserialize(JSON.stringify(defaultData));
       // color conversion
       this.reCalcGrid();
-      console.trace("initConfig  " + this.parent.the_lut[0]);
+      //console.debug("initConfig  " + this.parent.the_lut[0]);
     }
   }
 
@@ -79,7 +79,7 @@ export class cPalette
       lut[idx + 2] = Math.floor(127.5 * (1 + Math.sin(2 * Math.PI * t + 4))); // B
       lut[idx + 3] = 255; // Alpha
     }
-    console.trace("reset Palette:  " + this.parent.the_lut[0]);
+    //console.debug("reset Palette:  " + this.parent.the_lut[0]);
   }
 
   // #region reCalcGrid
@@ -104,7 +104,7 @@ export class cPalette
       lut[i * 4 + 3] = 255;
     }
     /** @todo 0: update */
-    console.trace("cPalette recalcGrid: " + this.parent.the_lut[0]);
+    //console.debug("cPalette recalcGrid: " + this.parent.the_lut[0]);
   }
 
   // #region calcAt

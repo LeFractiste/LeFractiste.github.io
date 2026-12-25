@@ -30,7 +30,7 @@ export class cFractParams {
         this.juliaC = { re: -0.7, im: 0.27015 };
         this.size = { x: this.parent.canvas.width, y: this.parent.canvas.height };
         this.aspectRatio = this.size.y / this.size.x;
-        this.dirty = true; // no calc here
+        this.dirty = true; // no calc yet
     }
     /**  */
     // Métadonnées d'export (Format propre pour Exif/PNG/HEIC JSON)
@@ -54,11 +54,13 @@ export class cFractParams {
     get typeName() {
         return this.type;
     }
-    // Sets dirty and launches new rendering
+    // Launches new rendering - handles dirty
     setDirty(value) {
         this.dirty = value;
-        if (value)
-            this.parent.onUpdate("PARAMS");
+        if (!value)
+            return;
+        this.parent.onUpdate("PARAMS");
+        this.dirty = false;
     }
     get isJulia() {
         return this.type === "JULIA";
@@ -135,7 +137,7 @@ export class cFractParams {
         this.setDirty(true);
     }
     onClick(pix) {
-        this.parent.onUpdate("PARAMS"); // to display the locked reticle
+        this.parent.onUpdate("DRAW"); // to display the locked reticle
     }
     // Simple zoom from center
     onZoom_centered(zoomFactor) {

@@ -3,7 +3,7 @@ export const APP_DATA = {
     /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
     PAYLOAD_SIZE: 5,
     /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
-    LUTSIZE: 64, //256 is nice
+    LUTSIZE: 256, //nice: 256, debug: 32 or 64
     small_diameter: 10,
     handle_diameter: 20,
     cardDefault: {
@@ -13,6 +13,14 @@ export const APP_DATA = {
         height: 300,
         showControls: true,
         showStatusBar: true
+    },
+    configDefault: {
+        paletteName: "gold",
+        distCorrection: 0.1, //0.05  // to be defined later!
+        pixelsClose: 2,
+        // frequency: 1.0; // Fréquence globale des ondes de couleur
+        cycles: 4,
+        phase: 0
     }
 };
 //# sourceMappingURL=fractTypes.js.map

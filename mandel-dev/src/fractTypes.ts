@@ -27,7 +27,7 @@ export const APP_DATA = {
   /** // Payload=5: [iter, iterSmooth, zN_re, zN_im, distance/escape angle] */
   PAYLOAD_SIZE: 5,
   /** LUTSIZE - number of colors - lut.length:LUTSIZE*4 */
-  LUTSIZE: 64, //256 is nice
+  LUTSIZE: 256, //nice: 256, debug: 32 or 64
   small_diameter: 10,
   handle_diameter: 20,
   cardDefault: {
@@ -37,7 +37,15 @@ export const APP_DATA = {
     height: 300,
     showControls: true,
     showStatusBar: true
-  } as CardOptions
+  } as CardOptions,
+  configDefault: {
+    paletteName: "gold",
+    distCorrection: 0.1, //0.05  // to be defined later!
+    pixelsClose: 2,
+    // frequency: 1.0; // Fréquence globale des ondes de couleur
+    cycles: 4,
+    phase: 0
+  } as PresentConfig
 };
 
 // Gestion de version
@@ -172,7 +180,6 @@ export interface IFract extends ILogger, ITestableClass {
   };
   initFract(paletteLut: Uint8Array | null | undefined, noEvents?: boolean): void;
   onUpdate(origin: UpdateOrigin): void;
-  /** use onUpdate @deprecated */ render?(): void;
   //updateStatusBar(c: ComplexPoint, px: number, py: number): void;  // moved to T: cTest
   //classConsole(msg: string): void;
   // orbit
@@ -201,6 +208,7 @@ export interface ITestableGrid<Index, Out> {
   autoTest?(): boolean;
   getAt(index: Index): Out;
   setAt?(index: Index, value: Out): void;
+  // reCalcGrid(): void;
 }
 
 // #region Calc
@@ -214,6 +222,7 @@ export interface ICalc extends ITestableGrid<PixelPoint, CalcOut> {
   calcIter(c: ComplexPoint, IterMax: number): number;
   calcOrbit(c: ComplexPoint, IterMax: number): ComplexPoint[];
   reCalcGrid(): void;
+  // getAt, CalcAt()
 }
 
 // CalcOut: to read payload data
@@ -263,11 +272,12 @@ export interface PointAnalysisResult {
 }
 // #end region
 // #region StateMachine
+
 // App: mode à revoir ?
 export type AppMode = "PAN_ZOOM" | "ZOONORAMA_EXPLORE" | "EXTERNAL_RAY" | "PALETTE_EDIT";
 
 // Update state machine : origins
-export type UpdateOrigin = "PARAMS" | "CALC" | "PALETTE" | "DRAW";
+export type UpdateOrigin = "PARAMS" | "CALC" | "PALETTE" | "DRAW" | "KO";
 
 //export type ErrorLevel = "OK" | "WARNING" | "ERROR";
 //export type LogLevel = "ALL" | "NOTRACE" | "NOLOG" | "NOWARN";

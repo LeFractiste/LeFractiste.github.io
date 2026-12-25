@@ -49,7 +49,7 @@ export declare class cFract extends SimpleLogger implements IFract {
     get params(): IParams;
     constructor(appInfo: AppInfo, // function of string to display data
     canvasId: string, type: string | undefined, statusId: string, resetId: string);
-    initFract(paletteLut?: Uint8Array | null, noEvents?: boolean, noCalc?: boolean): Promise<void>;
+    initFract(paletteLut?: Uint8Array | null, withEvents?: boolean, doCalc?: boolean): Promise<void>;
     autoTest(): boolean;
     genCbEvents(): PointerEventCallbacks;
     onUpdate(origin: UpdateOrigin): void;
@@ -57,12 +57,7 @@ export declare class cFract extends SimpleLogger implements IFract {
      */
     /** @deprecated Use onUpdate */
     render(): void;
-    /** Draw overlay with default options
-    drawOrbitOverlay(orbit: ComplexPoint[]): void {
-      console.trace("cFract.Overlay");
-      this.render(); // lent mais...
-      cFractDraw.drawComplexPath(this, orbit, {});
-    } /**/
+    header(): string;
     displayState(action: string, c?: ComplexPoint, pix?: PixelPoint, msg2?: string): void;
 }
 //# sourceMappingURL=cFract.d.ts.map
