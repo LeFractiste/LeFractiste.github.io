@@ -17,6 +17,7 @@
 // #region import
 //console.debug("loading:", "cPres.ts");
 import { cPalette } from "../pres/cPalette.js";
+import { darken } from "../pres/presHelper.js";
 import { APP_DATA } from "../fractTypes.js";
 const LUTSIZE = APP_DATA.LUTSIZE;
 const PAYLOAD_SIZE = APP_DATA.PAYLOAD_SIZE;
@@ -77,7 +78,7 @@ export class cPresent {
     // #region getAt
     // Reads a point of image.buffer as ColorRGBA
     getAt(pt) {
-        const inBounds = pt.x >= 0 && pt.x <= this.width && pt.y >= 0 && pt.y <= this.height;
+        const inBounds = pt.x >= 0 && pt.x < this.width && pt.y >= 0 && pt.y < this.height; // < is correct!
         if (!inBounds)
             return { r: 0, g: 0, b: 0, a: 128 }; //error
         const pixels = this.imageBuffer.data;
@@ -117,9 +118,6 @@ export class cPresent {
         if (iter >= iterMax)
             // Intérieur de l'ensemble : NOIR OPAQUE
             return this.palette.colorBlk;
-        // close
-        if (dist < this.pixelsCloseDist)
-            return dist > this.pixelsBlkDist ? this.palette.colorClose : this.palette.colorBlk;
         // Extérieur : Mappage sur la LUT via le modulo
         const lutIdx = Math.floor(iter % LUTSIZE) * 4;
         const color = {
@@ -128,6 +126,13 @@ export class cPresent {
             b: this.the_lut[lutIdx + 2],
             a: 255
         };
+        // close
+        if (dist < this.pixelsCloseDist)
+            if (dist <= this.pixelsBlkDist)
+                // darken
+                return darken(color, 1.5);
+            else
+                return darken(color, -1.5); /** @todo redo this test ! */
         return color;
     } // no onUpdate !
     // #region  distToImage

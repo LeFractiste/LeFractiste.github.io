@@ -19,7 +19,7 @@ export class SimpleLogger {
         if (this.statusEl)
             this.statusEl.innerText = shortMsg;
         else
-            console.log(`[UserInfo] $ {shortMsg}`);
+            console.log(`[UserInfo] ${shortMsg}`);
     }
     log(consoleMsg) {
         console.log(consoleMsg);
@@ -29,19 +29,23 @@ export class SimpleLogger {
  * @todo 1: trace sert à passer la stack d'appel, ainsi par défaut, erreur sait quelle est la source (en VBA). En js, on peut faire mieux peut-être?
  * @todo 1: Il faut tout passer par T.log pour avoir la possibilité de balancer l'info sur console ou un fichier
  */
+let count = 0;
 export class cTest extends SimpleLogger {
     //public fileCopy : boolean = false;  //@todo: implement
     traceIsOn = false;
-    _dataEl = null;
+    dataEl = null;
     errorLevel;
+    secret;
     // Build a module specific cTest - usage: private T = new cTest(moduleName);
     constructor(statusEl, dataEl) {
         super(statusEl);
-        this._dataEl = dataEl;
+        if (dataEl)
+            this.dataEl = dataEl;
+        this.secret = `Tag-${Math.ceil(Math.random() * 10000)}-${count++}`;
         this.errorLevel = "OK";
     }
     set dataElement(el) {
-        this._dataEl = el;
+        this.dataEl = el;
     }
     assert(condition, msg = "(false)", source = "") {
         if (!condition)
@@ -70,8 +74,8 @@ export class cTest extends SimpleLogger {
         throw new Error(msg);
     }
     data(msg) {
-        if (this._dataEl)
-            this._dataEl.innerText = msg;
+        if (this.dataEl)
+            this.dataEl.innerText = msg;
         else
             super.log(`[Data] ${msg}`);
     }

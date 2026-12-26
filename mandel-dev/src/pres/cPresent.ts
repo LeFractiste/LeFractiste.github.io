@@ -21,7 +21,7 @@
 
 import { cPalette } from "../pres/cPalette.js";
 import { cFractDraw } from "../pres/fractDraw.js";
-import { hexToRGBA } from "../pres/presHelper.js";
+import { hexToRGBA, darken } from "../pres/presHelper.js";
 import {
   APP_DATA,
   ColorRGBA,
@@ -100,7 +100,7 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
 
   // Reads a point of image.buffer as ColorRGBA
   getAt(pt: PixelPoint): ColorRGBA {
-    const inBounds = pt.x >= 0 && pt.x <= this.width && pt.y >= 0 && pt.y <= this.height;
+    const inBounds = pt.x >= 0 && pt.x < this.width && pt.y >= 0 && pt.y < this.height; // < is correct!
     if (!inBounds) return { r: 0, g: 0, b: 0, a: 128 }; //error
     const pixels = this.imageBuffer.data;
     const index = 4 * (Math.floor(pt.x) + this.width * Math.floor(pt.y));
@@ -147,9 +147,6 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
     if (iter >= iterMax)
       // Intérieur de l'ensemble : NOIR OPAQUE
       return this.palette.colorBlk;
-    // close
-    if (dist < this.pixelsCloseDist)
-      return dist > this.pixelsBlkDist ? this.palette.colorClose : this.palette.colorBlk;
     // Extérieur : Mappage sur la LUT via le modulo
     const lutIdx = Math.floor(iter % LUTSIZE) * 4;
     const color = {
@@ -158,6 +155,12 @@ export class cPresent implements IPresent, ITestableGrid<PixelPoint, ColorRGBA> 
       b: this.the_lut[lutIdx + 2],
       a: 255
     };
+    // close
+    if (dist < this.pixelsCloseDist)
+      if (dist <= this.pixelsBlkDist)
+        // darken
+        return darken(color, 1.5);
+      else return darken(color, -1.5); /** @todo redo this test ! */
     return color;
   } // no onUpdate !
 

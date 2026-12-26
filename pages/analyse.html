@@ -4,22 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LeFractiste - Image & Analysis Server</title>
-    <link rel="stylesheet" href="./style-LeFractiste.css" />
+    <link rel="stylesheet" href="../style-LeFractiste.css" />
   </head>
   <body>
     <header class="srv-header">
       <h1>LeFractiste - Server View</h1>
     </header>
-
-    <main class="app-container" id="srv">
-      <!-- Conteneur cible pour injecter la fract-card, et son canvas, resetBtn, statusbar -->
-    </main>
-    <span id="appStatus" style="font-size: 12px; color: #10331d"
-      >Server non initialized</span
-    >
+    <div>
+      <div class="app-container" id="srv">
+        <!-- Conteneur cible pour injecter la fract-card, et son canvas, resetBtn, statusbar -->
+      </div>
+      <div id="appStatus" style="font-size: 12px; color: #10331d">
+        Server non initialized
+      </div>
+    </div>
 
     <script type="module">
-      import { imgSrv } from "./dist/app/appDev.js"; //from mandel-dev/testarea/this.html
+      import { imgSrv } from "../mandel-dev/dist/app/appDev.js";
 
       // Initialisation du serveur au chargement du DOM
       document.addEventListener("DOMContentLoaded", () => {

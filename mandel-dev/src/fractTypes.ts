@@ -261,6 +261,7 @@ export interface ExternalRayConfig {
 
 /** Analyse de point */
 export interface PointAnalysisResult {
+  cDeep: ComplexPoint;
   escaped: boolean;
   iterations: number;
   period: number;

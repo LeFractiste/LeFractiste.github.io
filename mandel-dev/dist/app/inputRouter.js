@@ -67,9 +67,9 @@ export class PointerRouter {
             //console.log(e.clientX, e.clientY, pt.x, pt.y);
             // teste la sortie de canvas ou pour ignorer l'autre cFract
             const inBounds = pt.x >= 0 &&
-                pt.x <= this.canvasEl.width &&
+                pt.x < this.canvasEl.width &&
                 pt.y >= 0 &&
-                pt.y <= this.canvasEl.height;
+                pt.y < this.canvasEl.height;
             if (!inBounds) {
                 this.isDragging = false;
                 return;

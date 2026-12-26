@@ -30,6 +30,25 @@ export function colorRGBAtoHex(c) {
     }
     return `#${r}${g}${b}${byteToHex(alpha)}`;
 }
+export function darken(c, correction) {
+    if (correction > 0) {
+        //darken
+        const m = 1 / correction;
+        return { r: c.r * m, g: c.g * m, b: c.b * m, a: c.a };
+    }
+    else if (correction < 0) {
+        //lighten
+        const m = -1 / correction;
+        return {
+            r: 255 - (255 - c.r) * m,
+            g: 255 - (255 - c.g) * m,
+            b: 255 - (255 - c.b) * m,
+            a: c.a
+        };
+    }
+    else
+        return c;
+}
 /** Color helper: conversion hex string to rgb @todo 0: colorHandler.ts */
 export function hexToRgb(hex) {
     let cleanHex = hex.replace("#", "");

@@ -52,17 +52,19 @@ export function analyzePointMath(
         dz_mod = Math.hypot(dz_re, dz_im);
       let demDistance = (2 * mod * Math.log(mod)) / dz_mod;
       return {
+        cDeep: { re: c_re, im: c_im },
         escaped: true,
         iterations: i,
         demDistance,
         externalAngle,
-        period: 0
+        period: detectedPeriod
       };
     }
   }
   let lambda = Math.hypot(dz_re, dz_im);
   let scaleFactor = lambda > 0 ? 1.0 / lambda : 0;
   return {
+    cDeep: { re: c_re, im: c_im },
     escaped: false,
     iterations: maxIter,
     period: detectedPeriod,
@@ -83,6 +85,8 @@ export function findMinibrotCenterMath(
 ): ComplexPoint {
   let c_re = cInit_re,
     c_im = cInit_im;
+  //console.log(`Minibrot new search : ${c_re} ${c_im} p=${period}`);
+  if (period === 0) return { re: 0.0, im: 0.0 };
   for (let step = 0; step < maxSteps; step++) {
     let z_re = 0,
       z_im = 0,
@@ -104,6 +108,7 @@ export function findMinibrotCenterMath(
     let step_im = (z_im * dc_re - z_re * dc_im) / denom;
     c_re -= step_re;
     c_im -= step_im;
+    //console.log(`Minibrot search : ${c_re} ${c_im}`);
     if (Math.hypot(step_re, step_im) < 1e-14) break;
   }
   return { re: c_re, im: c_im };

@@ -8,6 +8,7 @@ import { ColorRGBA } from "../fractTypes.js";
 } */
 export declare function hexToRGBA(hex: string): ColorRGBA;
 export declare function colorRGBAtoHex(c: ColorRGBA): string;
+export declare function darken(c: ColorRGBA, correction: number): ColorRGBA;
 /** Color helper: conversion hex string to rgb @todo 0: colorHandler.ts */
 export declare function hexToRgb(hex: string): [number, number, number];
 /** Conversion from hsv to rgb */

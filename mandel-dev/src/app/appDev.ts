@@ -21,12 +21,14 @@ function updateAppStatusBar(msg: string, c: ComplexPoint, px: number, py: number
 
 import { cTest } from "../analysis/cTest.js";
 const statusEl = document.getElementById("appStatus");
+if (!statusEl) console.warn("appDev: missing appStatus");
 const dataEl = document.getElementById("debugData");
+if (!dataEl) console.warn("appDev: missing debugData");
+let app: AppDev;
 var T = new cTest(statusEl, dataEl);
 // Ecriture de la version
 T.log(T.version(true));
 
-let app: AppDev;
 T.userInfo("Mandel: " + T.version(false));
 
 // Global debug class
@@ -36,6 +38,7 @@ T.userInfo("Loading: files");
 console.log(`=== App Start ==== ${new Date()}`);
 import { ComplexPoint, IApp, CardOptions, QueryParams, IParams } from "../fractTypes.js";
 import { cFract } from "./cFract.js"; // main Object
+import { t_analysis } from "../analysis/analysis.js";
 import {
   HTML_getCardHTML,
   cFractCard,
@@ -55,7 +58,7 @@ class AppDev implements IApp {
   palette: PaletteEditor | undefined;
   constructor() {
     this.mandel = new cFract(
-      T.data,
+      this.data,
       "mandel-canvas",
       "MANDELBROT",
       "mandel-statusBar",
@@ -81,6 +84,7 @@ class AppDev implements IApp {
   }
 }
 
+// Fonction génératrice d'image et analyse pour pages/analysis.html
 export async function imgSrv(containerId: string = "main"): Promise<void> {
   const appContainer: HTMLElement | null = document.getElementById(containerId);
   T.userInfo("Step 1: HTML setup");
@@ -123,7 +127,8 @@ export async function imgSrv(containerId: string = "main"): Promise<void> {
   T.userInfo("Step 6: Computes !");
   mandel.onUpdate("PARAMS");
   T.userInfo("Step 7: Writes analysis");
-  T.userInfo("Done");
+  mandel.userInfo(t_analysis(mandel.params.center));
+  T.userInfo("Mandel: " + T.version(false));
   (window as any).debugFract = mandel;
 }
 
@@ -154,6 +159,8 @@ export async function initApp(): Promise<void> {
     });
   }
   T.userInfo("Ready for zoom !");
+  T.data("Mandel: " + T.version(false));
+
   // bouton Test
   bindClickEvent("btnTest", () => {
     const result = app.autoTest();

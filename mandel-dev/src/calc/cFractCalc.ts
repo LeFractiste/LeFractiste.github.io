@@ -163,7 +163,7 @@ export class cFractCalc implements ICalc {
     const inBounds = pt.x >= 0 && pt.x < width && pt.y >= 0 && pt.y < height; // changed to "<" not "<="
     if (!inBounds) return { iter: -1, dist: 4 }; //error
     let index = (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE; //outside bounds! why?
-    console.log(`calc.getAt: index = ${index}`);
+    //console.debug(`calc.getAt: index = ${index}`);
     if (index > width * height * this.options.PAYLOAD_SIZE) index = 0;
     const iter = this._calcBuffer[index];
     const dist = this.mode === "DEM" ? this._calcBuffer[index + 4] : 4;

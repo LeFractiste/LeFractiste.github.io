@@ -257,6 +257,7 @@ export class InputHandler {
     }
 }
 
+type a= ClassFieldDecoratorContext
 //#region decorators
 // Exemple de décorateur personnalisé pour marquer "non editable" ou sérialiser une propriété
 // Activer experimentalDecorators dans tsconfig
@@ -280,7 +281,7 @@ function ReadOnly(target: any, propertyKey: string) {
 // Utilisation dans une classe :
 class FractalConfig {
   @ReadOnly // error ts(1240) ClassFieldDecoratorContext
-  public maxIterations: number = 1000;
+  public maxIterations: string = "1000";
 }
 
 // #region write version file -----------------------

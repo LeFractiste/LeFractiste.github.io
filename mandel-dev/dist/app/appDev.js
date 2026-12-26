@@ -17,17 +17,22 @@ function updateAppStatusBar(msg, c, px, py) {
 // #region Main
 import { cTest } from "../analysis/cTest.js";
 const statusEl = document.getElementById("appStatus");
+if (!statusEl)
+    console.warn("appDev: missing appStatus");
 const dataEl = document.getElementById("debugData");
+if (!dataEl)
+    console.warn("appDev: missing debugData");
+let app;
 var T = new cTest(statusEl, dataEl);
 // Ecriture de la version
 T.log(T.version(true));
-let app;
 T.userInfo("Mandel: " + T.version(false));
 // Global debug class
 // #region import
 T.userInfo("Loading: files");
 console.log(`=== App Start ==== ${new Date()}`);
 import { cFract } from "./cFract.js"; // main Object
+import { t_analysis } from "../analysis/analysis.js";
 import { HTML_getCardHTML, HTML_updateURLfromParams, HTML_getParamsFromURL } from "../app/cFractHtml.js";
 import { bindClickEvent } from "./inputRouter.js";
 import { PaletteEditor } from "../pres/paletteEditor.js";
@@ -40,7 +45,7 @@ class AppDev {
     julia = null;
     palette;
     constructor() {
-        this.mandel = new cFract(T.data, "mandel-canvas", "MANDELBROT", "mandel-statusBar", "mandel-btnReset");
+        this.mandel = new cFract(this.data, "mandel-canvas", "MANDELBROT", "mandel-statusBar", "mandel-btnReset");
         // this.julia = new cFract("juliaCanvas", "JULIA", "juliaStatus", "btnResetJulia");
         // Initialiser l'éditeur de Palette V2/V3 et son callback
         try {
@@ -61,6 +66,7 @@ class AppDev {
         return result;
     }
 }
+// Fonction génératrice d'image et analyse pour pages/analysis.html
 export async function imgSrv(containerId = "main") {
     const appContainer = document.getElementById(containerId);
     T.userInfo("Step 1: HTML setup");
@@ -100,7 +106,8 @@ export async function imgSrv(containerId = "main") {
     T.userInfo("Step 6: Computes !");
     mandel.onUpdate("PARAMS");
     T.userInfo("Step 7: Writes analysis");
-    T.userInfo("Done");
+    mandel.userInfo(t_analysis(mandel.params.center));
+    T.userInfo("Mandel: " + T.version(false));
     window.debugFract = mandel;
 }
 // #region initApp
@@ -130,6 +137,7 @@ export async function initApp() {
         });
     }
     T.userInfo("Ready for zoom !");
+    T.data("Mandel: " + T.version(false));
     // bouton Test
     bindClickEvent("btnTest", () => {
         const result = app.autoTest();

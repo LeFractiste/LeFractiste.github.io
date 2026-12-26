@@ -33,7 +33,7 @@ export class cPalette
   // lut: use parent.lut !
 
   constructor(parent: IPresent) {
-    console.log("new cPalette " + parent.the_lut[0]);
+    //console.debug("new cPalette " + parent.the_lut[0]);
     this.parent = parent;
     // First try: defaultdata
     this.resetPalette();

@@ -145,7 +145,7 @@ export class cFractCalc {
         if (!inBounds)
             return { iter: -1, dist: 4 }; //error
         let index = (Math.floor(pt.x) + width * Math.floor(pt.y)) * this.options.PAYLOAD_SIZE; //outside bounds! why?
-        console.log(`calc.getAt: index = ${index}`);
+        //console.debug(`calc.getAt: index = ${index}`);
         if (index > width * height * this.options.PAYLOAD_SIZE)
             index = 0;
         const iter = this._calcBuffer[index];

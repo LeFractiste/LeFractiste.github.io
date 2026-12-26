@@ -38,17 +38,19 @@ export function analyzePointMath(c_re, c_im, maxIter = 1000, maxR2 = 4 //100000 
             let mod = Math.sqrt(mod2), dz_mod = Math.hypot(dz_re, dz_im);
             let demDistance = (2 * mod * Math.log(mod)) / dz_mod;
             return {
+                cDeep: { re: c_re, im: c_im },
                 escaped: true,
                 iterations: i,
                 demDistance,
                 externalAngle,
-                period: 0
+                period: detectedPeriod
             };
         }
     }
     let lambda = Math.hypot(dz_re, dz_im);
     let scaleFactor = lambda > 0 ? 1.0 / lambda : 0;
     return {
+        cDeep: { re: c_re, im: c_im },
         escaped: false,
         iterations: maxIter,
         period: detectedPeriod,
@@ -61,6 +63,9 @@ export function analyzePointMath(c_re, c_im, maxIter = 1000, maxR2 = 4 //100000 
 // Raffinement du centre exact par Newton 2D : F_P(c) = 0
 export function findMinibrotCenterMath(cInit_re, cInit_im, period, maxSteps = 10) {
     let c_re = cInit_re, c_im = cInit_im;
+    //console.log(`Minibrot new search : ${c_re} ${c_im} p=${period}`);
+    if (period === 0)
+        return { re: 0.0, im: 0.0 };
     for (let step = 0; step < maxSteps; step++) {
         let z_re = 0, z_im = 0, dc_re = 0, dc_im = 0;
         for (let i = 0; i < period; i++) {
@@ -80,6 +85,7 @@ export function findMinibrotCenterMath(cInit_re, cInit_im, period, maxSteps = 10
         let step_im = (z_im * dc_re - z_re * dc_im) / denom;
         c_re -= step_re;
         c_im -= step_im;
+        //console.log(`Minibrot search : ${c_re} ${c_im}`);
         if (Math.hypot(step_re, step_im) < 1e-14)
             break;
     }

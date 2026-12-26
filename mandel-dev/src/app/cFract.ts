@@ -40,6 +40,7 @@ import { cFractDraw } from "../pres/fractDraw.js"; //virer
 import { cUtils } from "../calc/utils.js";
 import { PointerRouter } from "../app/inputRouter.js";
 import { SimpleLogger } from "../analysis/cTest.js";
+import { t_analysis } from "../analysis/analysis.js";
 import { colorRGBAtoHex } from "../pres/presHelper.js";
 import {
   ComplexPoint,
@@ -136,6 +137,7 @@ export class cFract extends SimpleLogger implements IFract {
   autoTest(): boolean {
     // Toggle testMode, for test point on Hoover
     this.testMode = !this.testMode;
+    this.appInfo(""); // clean debugData area
     const result: boolean = this.testMode;
     return result;
   }
@@ -154,41 +156,52 @@ export class cFract extends SimpleLogger implements IFract {
           this.lockedJulia.orbit = this.orbit; /** @todo 0: retest this ! */
         }
         if (this.testMode) {
-          // Affichage de données dans debugData
+          // Affichage de données dans appInfo
           const testIter: CalcOut = this.calc.getAt(px);
           const testRgba: ColorRGBA = this.present.getAt(px);
+          const pixelSize = this.params.getPixelSize();
           const colIter: ColorRGBA = this.present.calcAt(
             testIter.iter,
-            testIter.dist,
+            pixelSize * 10,
             this._params.iterMax
           );
           const colPal: ColorRGBA = this.present.palette.getAt(testIter.iter);
-          const msg = "test"; //`iter: ${testIter.iter}, dist:${testIter.dist?.toExponential(2)} rgb=${colorRGBAtoHex(testRgba)}/${colorRGBAtoHex(colIter)}`;
+          let msg =
+            `re=${this.cDeep.re}, im:${this.cDeep.im}\n` +
+            `iter=${testIter.iter}, dist:${testIter.dist?.toExponential(2)}, in pixels: ${(testIter.dist / pixelSize).toFixed(2)}\n` +
+            `color=${colorRGBAtoHex(testRgba)}, border: ${colorRGBAtoHex(colIter)}, pal: ${colorRGBAtoHex(colPal)}`;
           this.appInfo(msg);
-        } else this.appInfo(""); // clean debugData area
-        this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
+        }
+        //this.displayState(`[Hoover]`, this.cDeep, px, `iter=${this.orbit.length}`);
         this.onUpdate("DRAW");
       },
       // CLIC : Sélectionne ou fixe un point
       onClick: (px: PixelPoint) => {
         const pC = this._params.pix2c(px);
         // Logique spécifique Main
+        this.cDeep = pC;
         if (this.lockedJulia) this.lockedJulia.params.setJuliaC(pC);
         this._params.onClick(px); // render this
         this.displayState("[Click] ", pC, px);
+        if (this.testMode) this.appInfo(t_analysis(pC));
       },
       // ZOOM (Molette) : Utilise la méthode zoom de cFractParams
       onZoom: (px: PixelPoint, factor: number) => {
         const pC = this._params.pix2c(px);
         this._params.onZoom(px, factor); // zoom autour du point
-        this.displayState("[Zoom]  ", pC, px);
+        this.displayState(
+          "[Zoom]  ",
+          pC,
+          undefined,
+          `dia=${this._params.dia.toExponential(2)}`
+        );
       },
       // PAN (Glisser) : Déplace le centre
       onDrag: (deltaPx: PixelPoint) => {
         this._params.onDrag(deltaPx);
         const pC = this._params.center;
         //const px = { x: 0.0, y: 0.0 };
-        this.displayState("[OnDrag]", pC, deltaPx);
+        this.displayState("[OnDrag]", pC, undefined, `Moved: ${deltaPx.x}, ${deltaPx.y}`);
       },
       // RESET
       onReset: () => {

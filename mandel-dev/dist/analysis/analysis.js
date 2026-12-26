@@ -21,15 +21,11 @@ export function t_analysis(cDeep = {
     re: -0.743643887037158704752191506114774,
     im: 0.131825904205311970493132056385139
 }) {
-    console.log("Hello");
     const analyzer = new cFractAnalysis();
-    console.log(cUtils.complexToString(cDeep));
     const pointInfo = analyzer.analyzePoint(cDeep.re, cDeep.im, 2000);
     const reportText = analyzer.generateReportText(pointInfo);
-    console.log(reportText);
-    const exactCenter = analyzer.findMinibrotCenter(cDeep.re, cDeep.im, 3);
-    const reportCenter = `Centre Minibrot calculé : ${exactCenter.re} + i*${exactCenter.im}`;
-    console.log(reportCenter);
+    const exactCenter = analyzer.findMinibrotCenter(cDeep.re, cDeep.im, pointInfo.period);
+    const reportCenter = `Centre Minibrot calculé: ${exactCenter.re} + i*${exactCenter.im}`;
     return reportText + "\n" + reportCenter;
 }
 // #endregion
@@ -45,12 +41,18 @@ export class cFractAnalysis {
     analyzePoint(c_re, c_im, maxIter = 1000) {
         return analyzePointMath(c_re, c_im, maxIter);
     }
+    // #region findMiniBrotCenter
     findMinibrotCenter(cInit_re, cInit_im, period, maxSteps = 10) {
         return findMinibrotCenterMath(cInit_re, cInit_im, period, maxSteps);
     }
+    // #region generateReportText
     generateReportText(analysisResult) {
-        return `=== RAPPORT D'ANALYSE DU POINT ===
-- Statut: ${analysisResult.escaped ? "Extérieur (Échappé)" : "Intérieur / Minibrot"}
+        const escapeStatus = analysisResult.escaped
+            ? `Extérieur (Échappé à iter=${analysisResult.iterations})`
+            : "Intérieur / Minibrot";
+        return `=== RAPPORT D'ANALYSE DU POINT (test) ===
+- Coordonnées: ${cUtils.complexToString(analysisResult.cDeep, 12)}
+- Statut: ${escapeStatus}
 - Période (Harmonique): ${analysisResult.period || "N/A"}
 - Distance DEM: ${analysisResult.demDistance ? analysisResult.demDistance.toExponential(4) : "0"}
 - Multiplicateur (Lambda): ${analysisResult.lambda ? analysisResult.lambda.toFixed(2) : "N/A"}
